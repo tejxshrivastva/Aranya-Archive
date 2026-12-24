@@ -483,27 +483,6 @@
     });
   }
 
-  /* Hero video pause/play — starts paused for reduced-motion users */
-  function initHeroVideo() {
-    var video = document.querySelector('.hero__bg video');
-    var btn = document.querySelector('.hero__pause');
-    if (!video || !btn) return;
-    function sync() {
-      btn.classList.toggle('is-paused', video.paused);
-      btn.setAttribute('aria-label', (video.paused ? 'Play' : 'Pause') + ' background video');
-    }
-    video.addEventListener('play', sync);
-    video.addEventListener('pause', sync);
-    btn.addEventListener('click', function () {
-      if (video.paused) video.play(); else video.pause();
-    });
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      video.removeAttribute('autoplay');
-      video.pause();
-    }
-    sync();
-  }
-
   /* ---------------------------------------------------------------------
      INIT
      --------------------------------------------------------------------- */
@@ -522,7 +501,6 @@
     renderGrid();
     renderBag();
     initNav();
-    initHeroVideo();
     initDelegation();
     initConsultForm();
   }

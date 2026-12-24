@@ -292,7 +292,6 @@
     '<article class="zz" data-id="' + esc(it.id) + '" style="' + geomStyle(it.id, idx) + '">' +
       '<div class="zz__plant">' +
         '<button class="zz__toggle" type="button" aria-expanded="false" aria-label="' + esc(it.name) + ', show details"></button>' +
-        '<span class="zz__ground" aria-hidden="true"></span>' +
         '<div class="zz__sway"><img src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div>' +
         '<div class="zz__pop" role="group" aria-label="' + esc(it.name) + '">' +
           '<span class="zz__pop-shadow" aria-hidden="true"></span>' +
@@ -315,10 +314,10 @@
     '</article>';
   }
 
-  /* Layout: plants stand in diagonal chains of `m` (like a staircase going down
-     and across), then the chain turns back the other way — a zig-zag. At each turn
-     the next plant sits just below the last, overlapping it a little (later ones
-     in front). Everything is sized from the field's width, so plants stay big. */
+  /* Layout: an evenly spread, staggered zig-zag. The page width is split into `m` equal
+     columns and every plant sits centred in its column; neighbouring columns are shifted
+     by half a row (up, down, up, down…) so each row zig-zags across the page. Plants are
+     as big as their column allows but never touch — there is a clear gap on every side. */
   var fieldUnits = [];
   function layoutField() {
     if (!gridEl) return;
@@ -326,21 +325,17 @@
     var n = units.length;
     if (!n) { gridEl.style.height = ''; return; }
     var W = gridEl.clientWidth || 320;
-    var m, pf;
-    if (W >= 900) { m = 5; pf = 0.294; }
-    else if (W >= 600) { m = 4; pf = 0.34; }
-    else { m = 2; pf = 0.62; }
-    var P = Math.round(Math.min(W * pf, 400));            // plant box (big)
-    var dx = (W - P) / (m - 1);                          // across the chain
-    var dy = P * 0.38, turn = P * 0.28;                  // down the chain, extra drop at each turn
-    var y = 0, bottom = 0;
+    var m = W >= 900 ? 4 : (W >= 600 ? 3 : 2);              // columns
+    var cell = W / m;
+    var P = Math.round(Math.min(cell * (m === 2 ? 1.1 : 1), 360));   // plant box
+    var rowH = P * 1.18;                                      // distance between plants in a column
+    var bottom = 0;
     for (var i = 0; i < n; i++) {
-      var u = units[i], k = i % m;
-      var col = Math.floor(i / m) % 2 === 0 ? k : m - 1 - k;
-      var jx = (frac(Math.sin(i * 91.7 + 3.3) * 4375.85) - 0.5) * P * 0.10;
-      var jy = (frac(Math.sin(i * 47.3 + 8.1) * 9821.17) - 0.5) * P * 0.08;
-      var x = Math.max(0, Math.min(W - P, col * dx + jx));
-      var top = Math.max(0, y + jy);
+      var u = units[i], c = i % m, r = Math.floor(i / m);
+      var jx = (frac(Math.sin(i * 91.7 + 3.3) * 4375.85) - 0.5) * P * 0.06;
+      var jy = (frac(Math.sin(i * 47.3 + 8.1) * 9821.17) - 0.5) * P * 0.06;
+      var x = c * cell + (cell - P) / 2 + jx;
+      var top = Math.max(0, r * rowH + (c % 2 ? rowH / 2 : 0) + jy);
       // Even out how big things look: a wide bowl fills its whole image, a slim bottle only
       // a sliver, so scale each box by its visible width (kept within a sensible range).
       var g = GEOM[u.getAttribute('data-id')], bw = g ? (g[6] - g[5]) / 1000 : 0.7;
@@ -351,7 +346,6 @@
       u._y = top + (P - Ps) / 2; u._p = Ps;
       u._d = 0.5 + frac(Math.sin(i * 78.233 + 1.7) * 12345.678);   // depth: how much it drifts against the scroll
       bottom = Math.max(bottom, top + P);
-      y += dy + (k === m - 1 ? turn : 0);
     }
     gridEl.style.height = Math.ceil(bottom + 40) + 'px';
   }
@@ -407,9 +401,11 @@
       var u = fieldUnits[i], p = u._p || 300, y = gTop + (u._y || 0);
       if (y > vh + 400 || y + p < -400) continue;
       var c = y + p / 2 - vh / 2;                                   // distance from the middle of the screen
-      var off = Math.max(-34, Math.min(34, c * ((u._d || 1) - 1) * 0.12));
+      var off = Math.max(-16, Math.min(16, c * ((u._d || 1) - 1) * 0.05));
       u.style.transform = 'translate3d(0,' + off.toFixed(1) + 'px,0)';
     }
+    var live = gridEl.querySelector('.zz:hover, .zz.is-open');      // keep its card on screen while scrolling
+    if (live) placePop(live);
   }
   function queueDepth() { if (!depthTick) { depthTick = true; requestAnimationFrame(updateDepth); } }
 
@@ -427,15 +423,21 @@
     var left = r.left + tx * r.width - cardW / 2;
     var clamped = Math.max(margin, Math.min(left, window.innerWidth - cardW - margin));
     pop.style.setProperty('--shift', (clamped - left).toFixed(1) + 'px');
-    // Vertical: the card sits right above the crown. If that would run under the fixed nav,
-    // slide it down over the plant's upper part (it is glass, so the plant shows through);
-    // only if that means covering more than half the plant, put it under the plant instead.
-    var navBottom = 84;
+    // Vertical: right above the crown if it fits under the nav; otherwise under the plant;
+    // otherwise slide it over the plant just enough that the whole card is on screen.
+    var navB = 92, margin2 = 10, vh = window.innerHeight;
     var crownY = r.top + top * r.height, baseY = r.top + bot * r.height;
-    var needDown = Math.max(0, navBottom - (crownY - cardH - 2));
-    var flip = needDown > 0.5 * (baseY - crownY) && (window.innerHeight - baseY) > (crownY - navBottom);
-    pop.classList.toggle('is-below', flip);
-    pop.style.setProperty('--dy', (flip ? 0 : needDown).toFixed(1) + 'px');
+    var topAbove = crownY - cardH - 2;                       // card top if it sits above the crown
+    var topBelow = baseY - 2;                                // card top if it sits under the plant
+    var below = false, dy = 0;
+    if (topAbove >= navB) { below = false; dy = 0; }
+    else if (topBelow + cardH <= vh - margin2) { below = true; dy = 0; }
+    else {
+      var want = Math.max(navB, Math.min(topAbove, vh - margin2 - cardH));
+      dy = want - topAbove;
+    }
+    pop.classList.toggle('is-below', below);
+    pop.style.setProperty('--dy', dy.toFixed(1) + 'px');
   }
 
   function hoverCapable() { return !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); }

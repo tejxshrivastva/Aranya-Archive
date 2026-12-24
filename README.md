@@ -1,7 +1,7 @@
 # Aranya Archive
 
-A botanical storefront — *living art for the modern sanctuary*. A white-on-black hero, then big
-cut-out plants on a plain white page, laid out in a zig-zag, with a liquid-glass details card that
+A botanical storefront — *living art for the modern sanctuary*. A white hero, then big
+cut-out plants on a plain white page, laid out in a staggered zig-zag, with a liquid-glass details card that
 appears right above a plant when you hover it. Framework-free static website. No build step,
 no dependencies.
 
@@ -17,16 +17,17 @@ no dependencies.
 
 ## Features
 
-- **Zig-zag plant field** — big plants stand in diagonal chains that switch back and forth down
-  the page, each partly overlapping the next (later ones in front). Laid out by `layoutField()` in
-  `assets/js/app.js`, sized from the page width (5 / 4 / 2 plants per chain on desktop / tablet / phone)
-- **3D feel** — soft contact shadow under every pot, a gentle sway, pointer-driven 3D tilt, and
-  scroll-depth parallax; each plant rises out of the page the first time it scrolls into view
+- **Zig-zag plant field** — the page width is split into equal columns (4 / 3 / 2 on desktop /
+  tablet / phone); every plant sits centred in its column and neighbouring columns are shifted by
+  half a row (up, down, up, down…), so each row zig-zags across the page with clear gaps and no
+  empty patches. Laid out by `layoutField()` in `assets/js/app.js`
+- **3D feel** — a gentle sway, pointer-driven 3D tilt and a light scroll-depth parallax; each plant
+  rises out of the page the first time it scrolls into view. (No shadows — flat cut-outs don't take them well.)
 - **Hover-only glass cards** — nothing is shown but the plants until you hover one; a pentagon
   "callout" then floats right above it, pointing at the crown (name, description, light/water
   sliders, category, price, ♥ and Add to bag). Tap a plant on touch screens, or focus it with the
-  keyboard; Esc / clicking away closes it. If a plant is near the top of the screen the card slides
-  down or opens underneath so it is never hidden behind the nav
+  keyboard; Esc / clicking away closes it. The card always stays fully on screen: above the plant if
+  it fits, otherwise underneath, otherwise slid over the plant
 - **Liquid-glass material** — translucent, blurred, glossy, with specular highlights, inner glow
   and soft shadow — used for the cards, buttons and the bag (`--glass-fill` in `styles.css`)
 - **Category filter + search** (home page)
@@ -54,10 +55,10 @@ Aranya Archive/
 Product data (names, prices, descriptions, care levels) lives in the arrays at the top of
 `assets/js/app.js` — edit there to change the catalog. The `GEOM` table just below them records,
 for each cut-out image, where the crown, base and silhouette sit (used to aim the hover card and
-ground the shadow) — add a row if you add a product image.
+shape the hover area) — add a row if you add a product image.
 
-Tweak the field in `layoutField()`: `m` = plants per chain, `pf` = plant size vs page width,
-`dy` / `turn` = how steeply each chain steps down and how far it drops at each turn.
+Tweak the field in `layoutField()`: `m` = columns, `P` = plant size (as a share of the column),
+`rowH` = vertical spacing between plants in a column.
 
 ## Running locally
 

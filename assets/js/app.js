@@ -323,7 +323,7 @@
      In Shelf and Spiral each plant stands exactly on its tray; the hover card works the same.
      --------------------------------------------------------------------- */
   var VIEW_KEY = 'aranya.view';
-  var viewMode = 'shelf';
+  var viewMode = 'scatter';                               // default: the loose staggered plants (Shelf / Spiral are being redesigned)
   try { var savedView = localStorage.getItem(VIEW_KEY); if (savedView === 'shelf' || savedView === 'spiral' || savedView === 'scatter') viewMode = savedView; } catch (e) {}
 
   var fieldUnits = [];

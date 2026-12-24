@@ -17,8 +17,9 @@ no dependencies.
 
 ## Features
 
-- **Two views**, switched with the **Honeycomb · Scatter** control above the plants (your choice is remembered):
-  **Honeycomb** (default) — a wall of hexagonal oak cells like a honeycomb shelf, one big plant standing on the floor of each
+- **Three views**, switched with the **Cards · Honeycomb · Scatter** control above the products (your choice is remembered):
+  **Cards** (default) — the original grid of frosted-glass product cards on the sage canvas;
+  **Honeycomb** — a wall of hexagonal oak cells like a honeycomb shelf, one big plant standing on the floor of each
   cell; **Scatter** — the staggered zig-zag of loose plants. The wood is drawn in SVG behind the plants (`honeyCell()` in
   `assets/js/app.js`: oak-grain frame, lit floor, darker ceiling and walls, a soft shadow on the wall; `assets/oak.webp`
   is the generated grain texture)

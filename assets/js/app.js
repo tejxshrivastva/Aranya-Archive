@@ -316,14 +316,19 @@
 
   /* ---------------------------------------------------------------------
      VIEWS — how the plants are displayed. A small switcher above the plants picks one:
-       Honeycomb  a wall of hexagonal oak cells, one big plant standing in each (default)
+       Cards      the original grid of frosted-glass product cards (default)
+       Honeycomb  a wall of hexagonal oak cells, one big plant standing in each
        Scatter    the staggered zig-zag of loose plants
      Honeycomb uses 3 columns on desktop (2 for a very short list), 2 on tablets, 1 on phones, so the cells
      and plants stay large and roomy. The hover card works the same in both views.
      --------------------------------------------------------------------- */
-  var VIEW_KEY = 'aranya.view2';
-  var viewMode = 'honey';
-  try { var savedView = localStorage.getItem(VIEW_KEY); if (savedView === 'honey' || savedView === 'scatter') viewMode = savedView; } catch (e) {}
+  var VIEW_KEY = 'aranya.view3';
+  var viewMode = 'cards';
+  try { var savedView = localStorage.getItem(VIEW_KEY); if (savedView === 'cards' || savedView === 'honey' || savedView === 'scatter') viewMode = savedView; } catch (e) {}
+  function applyViewClass() {
+    document.body.classList.toggle('view-cards', viewMode === 'cards');
+    if (gridEl) gridEl.className = viewMode === 'cards' ? 'grid' : 'zigzag';
+  }
 
   var fieldUnits = [];
   function f1(v) { return v.toFixed(1); }
@@ -444,18 +449,19 @@
   function layoutField() {
     if (!gridEl) return;
     var units = fieldUnits = Array.prototype.slice.call(gridEl.querySelectorAll('.zz'));
+    if (viewMode === 'cards') { clearShelf(); gridEl.style.height = ''; return; }
     if (!units.length) { clearShelf(); gridEl.style.height = ''; return; }
     var W = gridEl.clientWidth || 320;
     if (viewMode === 'honey') layoutHoney(units, W);
     else layoutScatter(units, W);
   }
 
-  /* the switcher: Honeycomb · Scatter */
+  /* the switcher: Cards · Honeycomb · Scatter */
   function buildViews() {
     if (!gridEl || document.querySelector('.views')) return;
     var el = document.createElement('div');
     el.className = 'views'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Choose a view');
-    [['honey', 'Honeycomb'], ['scatter', 'Scatter']].forEach(function (v) {
+    [['cards', 'Cards'], ['honey', 'Honeycomb'], ['scatter', 'Scatter']].forEach(function (v) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'views__btn' + (v[0] === viewMode ? ' is-active' : ''); b.setAttribute('data-view', v[0]);
       b.setAttribute('aria-pressed', v[0] === viewMode ? 'true' : 'false'); b.textContent = v[1];
@@ -469,9 +475,74 @@
       var all = el.querySelectorAll('.views__btn');
       for (var i = 0; i < all.length; i++) { var on = all[i] === b; all[i].classList.toggle('is-active', on); all[i].setAttribute('aria-pressed', on ? 'true' : 'false'); }
       closeOpen();
-      layoutField(); queueDepth();
+      renderGrid();
     });
     gridEl.parentNode.insertBefore(el, gridEl);
+  }
+
+  function meter(l) {
+    var s = '';
+    for (var i = 0; i < l; i++) s += '●';
+    for (var j = 0; j < 3 - l; j++) s += '○';
+    return s;
+  }
+
+  function cardHTML(it) {
+    it.lightMeter = it.hasCare ? meter(it.light) : ''; it.waterMeter = it.hasCare ? meter(it.water) : '';
+    var isWished = !!wishlist[it.id];
+    var isAdded = !!added[it.id];
+    var care = it.hasCare ? (
+      '<div class="card__care">' +
+        '<div class="card__care-col">' +
+          '<div class="card__care-label">Light</div>' +
+          '<div class="card__care-val"><span class="card__care-meter">' + it.lightMeter + '</span><span class="card__care-text">' + esc(it.lightText) + '</span></div>' +
+        '</div>' +
+        '<div class="card__care-col">' +
+          '<div class="card__care-label">Water</div>' +
+          '<div class="card__care-val"><span class="card__care-meter">' + it.waterMeter + '</span><span class="card__care-text">' + esc(it.waterText) + '</span></div>' +
+        '</div>' +
+      '</div>'
+    ) : '';
+
+    return '' +
+    '<article class="card" data-id="' + esc(it.id) + '">' +
+      '<div class="card__glass">' +
+        '<div class="card__frost"></div><div class="card__edge"></div><div class="card__streak"></div><div class="card__sheen"></div>' +
+        '<div class="card__media">' +
+          '<button class="card__wish' + (isWished ? ' is-wished' : '') + '" data-wish="' + esc(it.id) + '" aria-label="Save to wishlist" aria-pressed="' + isWished + '">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>' +
+          '</button>' +
+          '<div class="card__plant"><img src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div>' +
+        '</div>' +
+        '<div class="card__body">' +
+          '<div class="card__row">' +
+            '<span class="card__cat">' + esc(it.catLabel) + '</span>' +
+            '<span class="card__price">' + fINR(it.price) + '</span>' +
+          '</div>' +
+          '<h3 class="card__name">' + esc(it.name) + '</h3>' +
+          '<p class="card__desc">' + esc(it.desc) + '</p>' +
+          care +
+          '<button class="card__add' + (isAdded ? ' is-added' : '') + '" data-add="' + esc(it.id) + '">' + (isAdded ? 'Added to bag ✓' : 'Add to bag') + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  /* Pointer parallax on plant image */
+  function attachParallax() {
+    var cards = gridEl.querySelectorAll('.card');
+    for (var i = 0; i < cards.length; i++) {
+      (function (card) {
+        var plant = card.querySelector('.card__plant');
+        card.addEventListener('mousemove', function (e) {
+          var r = card.getBoundingClientRect();
+          var dx = (e.clientX - r.left) / r.width - 0.5;
+          var dy = (e.clientY - r.top) / r.height - 0.5;
+          if (plant) plant.style.transform = 'translate(' + (dx * 16) + 'px,' + (dy * 12 - 6) + 'px) scale(1.06)';
+        });
+        card.addEventListener('mouseleave', function () { if (plant) plant.style.transform = ''; });
+      })(cards[i]);
+    }
   }
 
   function renderGrid() {
@@ -481,12 +552,21 @@
       var unit = page === 'home' ? 'species in view' : 'items';
       countEl.textContent = list.length + ' ' + unit;
     }
+    applyViewClass();
     if (!list.length) {
-      gridEl.innerHTML = '<div class="zigzag__empty">No matches in the archive. Try another search.</div>';
+      gridEl.innerHTML = '<div class="grid__empty">No matches in the archive. Try another search.</div>';
       gridEl.style.height = '';
       fieldUnits = [];
       return;
     }
+    if (viewMode === 'cards') {                       // the original product cards
+      clearShelf(); fieldUnits = []; gridEl.style.height = '';
+      gridEl.innerHTML = list.map(cardHTML).join('');
+      attachParallax();
+      gridEl.style.animation = 'none'; void gridEl.offsetWidth; gridEl.style.animation = '';
+      return;
+    }
+    gridEl.style.animation = '';
     gridEl.innerHTML = list.map(itemHTML).join('');
     layoutField();
     observeReveal();

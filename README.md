@@ -17,10 +17,14 @@ no dependencies.
 
 ## Features
 
-- **Zig-zag plant field** — the page width is split into equal columns (4 / 3 / 2 on desktop /
-  tablet / phone); every plant sits centred in its column and neighbouring columns are shifted by
-  half a row (up, down, up, down…), so each row zig-zags across the page with clear gaps and no
-  empty patches. Laid out by `layoutField()` in `assets/js/app.js`
+- **Three views**, switched with the **Shelf · Spiral · Scatter** control above the plants (your choice is remembered):
+  **Shelf** (default) — rows of round oak trays on a bent-wood ribbon that dips between the trays and loops round both
+  ends, each plant standing on its tray; **Spiral** — towers with a ribbon winding up round platforms, plants alternating
+  left / right; **Scatter** — the staggered zig-zag of loose plants. The wood is drawn in SVG (`assets/oak.webp` is the grain
+  texture) behind the plants by `layoutShelf()` / `layoutSpiral()` in `assets/js/app.js`
+- **Rows / columns follow the section** — Shelf uses 5 columns for a big section (Botanicals, 44 items → 5 × 9), 4 for
+  Seeds / Vessels / Pedestals / Care (4 × 4, 4 × 3, 4 × 3, 4 × 2), 3 on tablets and 2 on phones; a short last row is centred.
+  Spiral uses 4 / 3 / 2 towers by size. Search and filters re-flow it live
 - **3D feel** — a gentle sway, pointer-driven 3D tilt and a light scroll-depth parallax; each plant
   rises out of the page the first time it scrolls into view. (No shadows — flat cut-outs don't take them well.)
 - **Hover-only glass cards** — nothing is shown but the plants until you hover one; a pentagon
@@ -33,11 +37,11 @@ no dependencies.
 - **3D hero plant** (home page) — a potted monstera stands at the right of the big "Aranya Archive" name, left side
   empty. It is split into two layers: the **pot** is drawn behind the name and the **leaves** in front of it, so the
   leaves overlap the letters. It doesn't turn by itself; the leaves sway gently (one slow wave that travels up the plant). **Drag it** and it spins on its
-  vertical axis and is pulled sideways with your hand, then springs back. Fixed camera, slightly raised so a little
-  soil shows. Built with a small self-hosted three.js bundle (`assets/vendor/three-plant.min.js`), set up in
+  vertical axis and is pulled sideways with your hand, and dragging up / down tilts the view (the perspective);
+  on release it springs back to its resting pose. The resting camera angle is slightly raised so a little soil shows. Built with a small self-hosted three.js bundle (`assets/vendor/three-plant.min.js`), set up in
   `assets/js/hero3d.js`. Phones / data-saver get lighter models. Rendering pauses once the hero scrolls away
-- **Placement mode** — open the home page with `?place` (e.g. `index.html?place`): drag the plant to move it, scroll or
-  `+` / `−` to resize, `[` `]` to turn, `W` / `S` (or the slider) for the camera angle, arrow keys to nudge. A panel shows the exact numbers (`x`, `y`, `size`, `yaw`, `pitch`);
+- **Placement mode** — open the home page with `?place` (e.g. `index.html?place`): drag the plant to turn it and tilt the view up / down (free, like a 3D viewer);
+  hold Shift (or pick Move) to drag it to a new place; scroll or `+` / `−` to resize; arrow keys nudge. A panel shows the exact numbers (`x`, `y`, `size`, `yaw`, `pitch`);
   paste or screenshot them and put them in `PLACEMENT` at the top of `hero3d.js`
 - **Category filter + search** (home page)
 - **Wishlist hearts** — persist across pages via `localStorage`

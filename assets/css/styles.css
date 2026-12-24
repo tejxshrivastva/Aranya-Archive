@@ -153,7 +153,7 @@ button { font-family: inherit; }
 .hero.plant-off .hero__plant { display: none; }          /* stop rendering once the hero has scrolled away */
 
 /* ?place — placement mode */
-.hero.is-placing .hero__plant--leaves { outline: 1.5px dashed rgba(0,0,0,.45); outline-offset: -1px; cursor: move; touch-action: none; }
+.hero.is-placing .hero__plant--leaves { outline: 1.5px dashed rgba(0,0,0,.45); outline-offset: -1px; cursor: grab; touch-action: none; }
 .place-panel {
   position: fixed; z-index: 200; top: 12px; left: 12px; max-width: 360px; padding: 14px 16px; border-radius: 14px;
   background: rgba(255,255,255,.96); border: 1px solid rgba(0,0,0,.2); box-shadow: 0 10px 30px rgba(0,0,0,.18);
@@ -162,6 +162,9 @@ button { font-family: inherit; }
 .place-panel.is-hidden { display: none; }
 .place-panel strong { font-size: 14px; letter-spacing: .04em; }
 .place-help { color: #444; font-size: 12px; }
+.place-mode { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.place-mode button { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(0,0,0,.25); background: #fff; cursor: pointer; font: 600 12px var(--font-sans); }
+.place-mode button.is-on { background: #111; color: #fff; border-color: #111; }
 .place-angle { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
 .place-angle input { flex: 1; }
 .place-angle span { color: #666; font-weight: 400; }
@@ -289,6 +292,23 @@ button { font-family: inherit; }
    plant when you hover it (or tap / focus it). */
 .zigzag { position: relative; max-width: 1360px; margin: clamp(36px, 5vw, 64px) auto 0; }
 .zigzag__empty { text-align: center; padding: 60px 20px; color: var(--ink-mute); font-size: 15px; }
+
+/* View switcher: Shelf · Spiral · Scatter */
+.views {
+  display: flex; justify-content: center; gap: 4px; width: max-content; max-width: 100%; margin: clamp(22px, 3vw, 32px) auto 0; padding: 4px;
+  border-radius: 999px; border: 1px solid var(--line-soft); background: #fff;
+}
+.views__btn {
+  border: 0; background: none; padding: 7px 18px; border-radius: 999px; cursor: pointer;
+  font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 21px; color: var(--ink-faint); transition: background .2s, color .2s;
+}
+.views__btn:hover { color: var(--ink-deep); }
+.views__btn.is-active { background: var(--ink); color: var(--cream); }
+
+/* The drawn oak structure (shelf / spiral) sits behind the plants; plants glide between views */
+.shelf-svg { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; opacity: 0; transition: opacity .7s ease; }
+.shelf-svg.is-in { opacity: 1; }
+.zz { transition: left .7s cubic-bezier(.2,.7,.2,1), top .7s cubic-bezier(.2,.7,.2,1), width .7s cubic-bezier(.2,.7,.2,1), height .7s cubic-bezier(.2,.7,.2,1); }
 
 .zz { position: absolute; pointer-events: none; will-change: transform; --j: .5; }
 .zz:hover, .zz.is-open { z-index: 40; }

@@ -314,17 +314,178 @@
     '</article>';
   }
 
-  /* Layout: an evenly spread, staggered zig-zag. The page width is split into `m` equal
-     columns and every plant sits centred in its column; neighbouring columns are shifted
-     by half a row (up, down, up, down…) so each row zig-zags across the page. Plants are
-     as big as their column allows but never touch — there is a clear gap on every side. */
+  /* ---------------------------------------------------------------------
+     VIEWS — how the plants are displayed. A small switcher above the plants picks one:
+       Shelf   rows of round oak trays on a looping bent-wood ribbon (front view)
+       Spiral  towers: a ribbon spiralling up around round platforms
+       Scatter the staggered zig-zag of loose plants
+     Rows / columns / towers follow how many items the open section has, and the screen width.
+     In Shelf and Spiral each plant stands exactly on its tray; the hover card works the same.
+     --------------------------------------------------------------------- */
+  var VIEW_KEY = 'aranya.view';
+  var viewMode = 'shelf';
+  try { var savedView = localStorage.getItem(VIEW_KEY); if (savedView === 'shelf' || savedView === 'spiral' || savedView === 'scatter') viewMode = savedView; } catch (e) {}
+
   var fieldUnits = [];
-  function layoutField() {
-    if (!gridEl) return;
-    var units = fieldUnits = Array.prototype.slice.call(gridEl.querySelectorAll('.zz'));
+  function f1(v) { return v.toFixed(1); }
+
+  /* put a plant so the middle of its base sits on (cx, baseY); size it by its visible width */
+  function standOn(u, cx, baseY, P) {
+    var g = GEOM[u.getAttribute('data-id')];
+    var bw = g ? (g[6] - g[5]) / 1000 : 0.7, fx = g ? g[3] / 1000 : 0.5, bot = g ? g[2] / 1000 : 0.95;
+    var Ps = Math.round(P * Math.max(0.74, Math.min(1.1, 0.70 / Math.max(bw, 0.3))));
+    var left = cx - fx * Ps, top = baseY - bot * Ps;
+    u.style.left = left.toFixed(1) + 'px'; u.style.top = top.toFixed(1) + 'px';
+    u.style.width = u.style.height = Ps + 'px';
+    u.style.transform = '';
+    u._y = top; u._p = Ps; u._d = 1;
+  }
+
+  /* ---------- drawing the oak structures (SVG behind the plants) ---------- */
+  var SVG_DEFS =
+    '<defs>' +
+      '<pattern id="oak" patternUnits="userSpaceOnUse" width="512" height="512" patternTransform="scale(.8)"><image href="assets/oak.webp" width="512" height="512"/></pattern>' +
+      '<linearGradient id="sideShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1d04" stop-opacity=".12"/><stop offset="1" stop-color="#3a1d04" stop-opacity=".5"/></linearGradient>' +
+      '<radialGradient id="topLight" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#5a3008" stop-opacity=".1"/></radialGradient>' +
+      '<linearGradient id="ribShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a1d04" stop-opacity=".28"/></linearGradient>' +
+    '</defs>';
+
+  /* outline of a strip that follows `pts`, `w[i]` wide at point i */
+  function bandD(pts, w) {
+    var L = [], R = [], n = pts.length;
+    for (var i = 0; i < n; i++) {
+      var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      var nx = -dy / len, ny = dx / len, h = w[i] / 2;
+      L.push(f1(pts[i][0] + nx * h) + ',' + f1(pts[i][1] + ny * h));
+      R.push(f1(pts[i][0] - nx * h) + ',' + f1(pts[i][1] - ny * h));
+    }
+    return { d: 'M' + L.join('L') + 'L' + R.slice().reverse().join('L') + 'Z', e1: 'M' + L.join('L'), e2: 'M' + R.join('L') };
+  }
+  function bez(p0, p1, p2, p3, k) {                       // points along a cubic curve
+    var out = [];
+    for (var i = 0; i <= k; i++) {
+      var t = i / k, u = 1 - t;
+      out.push([u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]);
+    }
+    return out;
+  }
+  function ribbonSVG(b) {                                 // a wooden strip: grain, light-from-above shading, a fine edge along its two long sides
+    return '<path d="' + b.d + '" fill="url(#oak)"/><path d="' + b.d + '" fill="url(#ribShade)"/>' +
+           '<path d="' + b.e1 + '" fill="none" stroke="#6e4010" stroke-opacity=".42" stroke-width="1"/><path d="' + b.e2 + '" fill="none" stroke="#6e4010" stroke-opacity=".42" stroke-width="1"/>';
+  }
+  function discSVG(cx, cy, D, thick) {                    // a round tray seen from slightly above
+    var rx = D / 2, ry = rx * 0.2, th = D * (thick || 0.055);
+    var side = 'M' + f1(cx - rx) + ',' + f1(cy) + 'v' + f1(th) + 'A' + f1(rx) + ',' + f1(ry) + ' 0 0 0 ' + f1(cx + rx) + ',' + f1(cy + th) + 'v' + f1(-th) + 'Z';
+    var el = 'cx="' + f1(cx) + '" cy="' + f1(cy) + '" rx="' + f1(rx) + '" ry="' + f1(ry) + '"';
+    return '<path d="' + side + '" fill="url(#oak)"/><path d="' + side + '" fill="url(#sideShade)"/>' +
+           '<ellipse ' + el + ' fill="url(#oak)"/><ellipse ' + el + ' fill="url(#topLight)"/>' +
+           '<ellipse ' + el + ' fill="none" stroke="#fff2cf" stroke-opacity=".75" stroke-width="1.2"/>' +
+           '<path d="' + side + '" fill="none" stroke="#6e4010" stroke-opacity=".35" stroke-width="1"/>';
+  }
+  function mountSVG(W, H, body) {
+    clearShelf();
+    gridEl.insertAdjacentHTML('afterbegin', '<svg class="shelf-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + SVG_DEFS + body + '</svg>');
+    var svg = gridEl.firstChild;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { svg.classList.add('is-in'); }); });
+  }
+  function clearShelf() {
+    var old = gridEl.querySelector('.shelf-svg');
+    if (old) old.parentNode.removeChild(old);
+  }
+
+  /* ---------- Shelf: rows of trays on a looping ribbon ---------- */
+  function layoutShelf(units, W) {
     var n = units.length;
-    if (!n) { gridEl.style.height = ''; return; }
-    var W = gridEl.clientWidth || 320;
+    var cols = Math.max(1, Math.min(W >= 900 ? (n >= 30 ? 5 : 4) : (W >= 600 ? (n >= 30 ? 4 : 3) : 2), n));
+    var rows = Math.ceil(n / cols);
+    var narrow = W < 600;
+    var M = narrow ? 0.2 : 0.42;                            // margin for the loops, in tray pitches
+    var pitch = W / (cols + 2 * M);
+    var P = Math.min(pitch * (narrow ? 1.2 : 1.0), 340);     // plant size (so even a wide bowl fits its tray)
+    var D = pitch * 0.74, ry = D * 0.1, th = D * 0.055;     // tray
+    var rowGap = P * 1.02, y0 = P * 0.92, dep = D * 0.34;   // dep: how far the ribbon dips between trays
+    var info = [], r, c;
+    for (r = 0; r < rows; r++) {
+      var start = r * cols, cnt = Math.min(cols, n - start);
+      var off = (cols - cnt) * pitch / 2;                   // a short last row is centred
+      var by = y0 + r * rowGap, xs = [];
+      for (c = 0; c < cnt; c++) { var cx = M * pitch + off + (c + 0.5) * pitch; xs.push(cx); standOn(units[start + c], cx, by, P); }
+      info.push({ xs: xs, by: by, yA: by + ry + th * 0.5 });
+    }
+    function ribY(row, x) { return row.yA + dep * (0.5 - 0.5 * Math.cos(2 * Math.PI * (x - row.xs[0]) / pitch)); }
+    function ribW(row, x) { return D * 0.075 + D * 0.12 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (x - row.xs[0]) / pitch)); }   // edge-on at a tray, wide mid-dip
+    var loops = '', ribs = '', discs = '';
+    for (r = 0; r < rows; r++) {
+      var row = info[r], xa = row.xs[0] - D * 0.52, xb = row.xs[row.xs.length - 1] + D * 0.52;
+      var pts = [], w = [];
+      for (var x = xa; x <= xb + 0.01; x += 5) {
+        pts.push([x, ribY(row, x)]);
+        w.push(ribW(row, x));
+      }
+      if (r === rows - 1) for (var q = 0; q < w.length; q++) w[q] *= Math.min(1, q / 8, (w.length - 1 - q) / 8);   // the last row's free ends taper off
+      ribs += ribbonSVG(bandD(pts, w));
+      row.ends = [[xa, ribY(row, xa)], [xb, ribY(row, xb)]];
+      row.endW = [ribW(row, xa), ribW(row, xb)];
+      for (c = 0; c < row.xs.length; c++) discs += discSVG(row.xs[c], row.by, D);
+    }
+    for (r = 0; r < rows - 1; r++) {                         // a loop on each side joins a row to the next
+      [0, 1].forEach(function (side) {
+        var e0 = info[r].ends[side], e1 = info[r + 1].ends[side], dir = side ? 1 : -1, b = pitch * 0.42, dy = e1[1] - e0[1];
+        var lp = bez(e0, [e0[0] + dir * b, e0[1] + dy * 0.28], [e1[0] + dir * b, e1[1] - dy * 0.28], e1, 48), lw = [];
+        for (var i = 0; i < lp.length; i++) { var tt = i / (lp.length - 1); lw.push(info[r].endW[side] * (1 - tt) + info[r + 1].endW[side] * tt + pitch * 0.09 * Math.pow(Math.sin(Math.PI * tt), 0.8)); }   // joins each row's ribbon at its own width
+        loops += ribbonSVG(bandD(lp, lw));
+      });
+    }
+    var H = Math.ceil(info[rows - 1].by + D * 0.6 + 30);
+    mountSVG(W, H, loops + ribs + discs);
+    gridEl.style.height = H + 'px';
+  }
+
+  /* ---------- Spiral: towers with a ribbon winding up round platforms ---------- */
+  function layoutSpiral(units, W) {
+    var n = units.length;
+    var T = Math.max(1, Math.min(W >= 900 ? (n >= 30 ? 4 : (n >= 13 ? 3 : 2)) : 2, n));
+    var wT = W / T, narrow = W < 600;
+    var P = Math.min(wT * (narrow ? 0.8 : 0.7), 320);
+    var D = P * 0.7, A = D * 0.5, ry = D * 0.1, th = D * 0.06;
+    var rowGap = P * 1.02, y0 = P * 0.92;
+    var towers = [], i, t;
+    for (t = 0; t < T; t++) towers.push({ cx: (t + 0.5) * wT, pl: [] });
+    for (i = 0; i < n; i++) {
+      t = i % T; var p = Math.floor(i / T), tw = towers[t];
+      var x = tw.cx + (((p + t) % 2) ? A : -A), by = y0 + p * rowGap;
+      standOn(units[i], x, by, P);
+      tw.pl.push({ x: x, by: by });
+    }
+    var body = '', discs = '', lastBy = 0;
+    towers.forEach(function (tw) {
+      if (!tw.pl.length) return;
+      var pts = [], w = [], k, seg, g = rowGap, a, b;
+      for (k = 0; k < tw.pl.length; k++) tw.pl[k].y = tw.pl[k].by + ry + th * 0.5;
+      var last = tw.pl[tw.pl.length - 1], yBase = last.by + rowGap * 0.62, colTop = [tw.cx, yBase - D * 0.1];
+      var chain = tw.pl.map(function (q) { return [q.x, q.y]; }); chain.push(colTop);
+      for (k = 0; k < chain.length - 1; k++) {
+        a = chain[k]; b = chain[k + 1]; g = b[1] - a[1];
+        seg = bez(a, [a[0], a[1] + g * 0.55], [b[0], b[1] - g * 0.55], b, 28);
+        for (var j = (k ? 1 : 0); j < seg.length; j++) { pts.push(seg[j]); w.push(P * 0.06 + P * 0.17 * Math.pow(Math.sin(Math.PI * j / (seg.length - 1)), 0.8)); }
+      }
+      body += ribbonSVG(bandD(pts, w));
+      var colW = D * 0.24, col = 'M' + f1(tw.cx - colW / 2) + ',' + f1(yBase - D * 0.1) + 'h' + f1(colW) + 'v' + f1(D * 0.35) + 'h' + f1(-colW) + 'Z';
+      body += '<path d="' + col + '" fill="url(#oak)"/><path d="' + col + '" fill="url(#sideShade)"/>';
+      discs += discSVG(tw.cx, yBase + D * 0.3, D * 1.5, 0.13);
+      tw.pl.forEach(function (q) { discs += discSVG(q.x, q.by, D); });
+      lastBy = Math.max(lastBy, yBase);
+    });
+    var H = Math.ceil(lastBy + D * 0.5 + 24);
+    mountSVG(W, H, body + discs);
+    gridEl.style.height = H + 'px';
+  }
+
+  /* ---------- Scatter: the staggered zig-zag of loose plants ---------- */
+  function layoutScatter(units, W) {
+    var n = units.length;
+    clearShelf();
     var m = W >= 900 ? 4 : (W >= 600 ? 3 : 2);              // columns
     var cell = W / m;
     var P = Math.round(Math.min(cell * (m === 2 ? 1.1 : 1), 360));   // plant box
@@ -336,8 +497,6 @@
       var jy = (frac(Math.sin(i * 47.3 + 8.1) * 9821.17) - 0.5) * P * 0.06;
       var x = c * cell + (cell - P) / 2 + jx;
       var top = Math.max(0, r * rowH + (c % 2 ? rowH / 2 : 0) + jy);
-      // Even out how big things look: a wide bowl fills its whole image, a slim bottle only
-      // a sliver, so scale each box by its visible width (kept within a sensible range).
       var g = GEOM[u.getAttribute('data-id')], bw = g ? (g[6] - g[5]) / 1000 : 0.7;
       var Ps = Math.round(P * Math.max(0.74, Math.min(1.1, 0.70 / Math.max(bw, 0.3))));
       u.style.left = (x + (P - Ps) / 2).toFixed(1) + 'px';
@@ -348,6 +507,40 @@
       bottom = Math.max(bottom, top + P);
     }
     gridEl.style.height = Math.ceil(bottom + 40) + 'px';
+  }
+
+  function layoutField() {
+    if (!gridEl) return;
+    var units = fieldUnits = Array.prototype.slice.call(gridEl.querySelectorAll('.zz'));
+    if (!units.length) { clearShelf(); gridEl.style.height = ''; return; }
+    var W = gridEl.clientWidth || 320;
+    if (viewMode === 'shelf') layoutShelf(units, W);
+    else if (viewMode === 'spiral') layoutSpiral(units, W);
+    else layoutScatter(units, W);
+  }
+
+  /* the switcher: Shelf · Spiral · Scatter */
+  function buildViews() {
+    if (!gridEl || document.querySelector('.views')) return;
+    var el = document.createElement('div');
+    el.className = 'views'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Choose a view');
+    [['shelf', 'Shelf'], ['spiral', 'Spiral'], ['scatter', 'Scatter']].forEach(function (v) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'views__btn' + (v[0] === viewMode ? ' is-active' : ''); b.setAttribute('data-view', v[0]);
+      b.setAttribute('aria-pressed', v[0] === viewMode ? 'true' : 'false'); b.textContent = v[1];
+      el.appendChild(b);
+    });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-view]') : null;
+      if (!b) return;
+      viewMode = b.getAttribute('data-view');
+      try { localStorage.setItem(VIEW_KEY, viewMode); } catch (x) {}
+      var all = el.querySelectorAll('.views__btn');
+      for (var i = 0; i < all.length; i++) { var on = all[i] === b; all[i].classList.toggle('is-active', on); all[i].setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      closeOpen();
+      layoutField(); queueDepth();
+    });
+    gridEl.parentNode.insertBefore(el, gridEl);
   }
 
   function renderGrid() {
@@ -395,7 +588,7 @@
   var depthTick = false;
   function updateDepth() {
     depthTick = false;
-    if (reduceMotion || !gridEl || !fieldUnits.length) return;
+    if (reduceMotion || !gridEl || !fieldUnits.length || viewMode !== 'scatter') return;
     var vh = window.innerHeight, gTop = gridEl.getBoundingClientRect().top;
     for (var i = 0; i < fieldUnits.length; i++) {
       var u = fieldUnits[i], p = u._p || 300, y = gTop + (u._y || 0);
@@ -771,6 +964,7 @@
     }
 
     renderChips();
+    buildViews();
     renderGrid();
     initField();
     renderBag();

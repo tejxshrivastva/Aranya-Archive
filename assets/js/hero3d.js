@@ -93,7 +93,7 @@ import {
     var tU = { value: [le[12], le[13], le[14]] };                          // …and offset, to get back to model units in the shader
 
     function aim(camera) {                          // camera on a fixed arc around the plant, looking at its middle
-      var p = cfg.pitch * Math.PI / 180, d = 3.9;
+      var p = (S && typeof S.pitch === 'number' ? S.pitch : cfg.pitch) * Math.PI / 180, d = 3.9;
       camera.position.set(0, d * Math.sin(p), d * Math.cos(p)); camera.lookAt(0, -0.05, 0);
     }
     function makeLayer(canvas) {
@@ -162,29 +162,35 @@ import {
 
     /* ---------- drag: spin on the vertical axis + displacement, then spring back ---------- */
     var rad = function (d) { return d * Math.PI / 180; };
-    var S = { rot: rad(cfg.yaw), vel: 0, dx: 0, dy: 0, vx: 0, vy: 0, drag: false, home: rad(cfg.yaw), px: 0, py: 0, sx: 0, sy: 0, lastX: 0, lastT: 0, spinVel: 0, target: rad(cfg.yaw), springing: false };
+    var S = { pitch: cfg.pitch, pvel: 0, rot: rad(cfg.yaw), vel: 0, dx: 0, dy: 0, vx: 0, vy: 0, drag: false, home: rad(cfg.yaw), px: 0, py: 0, sx: 0, sy: 0, lastX: 0, lastT: 0, spinVel: 0, target: rad(cfg.yaw), springing: false };
     var SPIN = 0.011;                                           // radians of turn per pixel dragged
 
     leafCanvas.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       try { leafCanvas.setPointerCapture(e.pointerId); } catch (err) {}
       S.drag = true; S.springing = false; S.sx = e.clientX; S.sy = e.clientY; S.lastX = e.clientX; S.lastT = performance.now(); S.spinVel = 0;
-      S.baseRot = S.rot; S.baseDx = S.dx; S.baseDy = S.dy;
-      if (PLACE) { S.cx = cfg.x; S.cy = cfg.y; }
+      S.baseRot = S.rot; S.baseDx = S.dx; S.baseDy = S.dy; S.basePitch = S.pitch;
+      if (PLACE) { S.cx = cfg.x; S.cy = cfg.y; S.cyaw = cfg.yaw; S.cpitch = cfg.pitch; S.moveDrag = dragMode === 'move' || e.shiftKey; }
       hero.classList.add('is-dragging');
     });
     leafCanvas.addEventListener('pointermove', function (e) {
       if (!S.drag) return;
       var W = hero.clientWidth;
-      if (PLACE) {                                              // placement mode: the drag moves the plant
-        cfg.x = S.cx + (e.clientX - S.sx) / W;
-        cfg.y = S.cy - (e.clientY - S.sy) / W;
+      if (PLACE) {                                              // placement mode: drag = turn + tilt the view (free, like a 3D viewer), or move the plant
+        if (S.moveDrag) {
+          cfg.x = S.cx + (e.clientX - S.sx) / W;
+          cfg.y = S.cy - (e.clientY - S.sy) / W;
+        } else {
+          cfg.yaw = S.cyaw + (e.clientX - S.sx) * 0.4;           // sideways = turn the plant
+          cfg.pitch = MathUtils.clamp(S.cpitch + (e.clientY - S.sy) * 0.25, -10, 85);   // up / down = change the camera angle
+        }
         layout(); save();
         return;
       }
-      var mx = e.clientX - S.sx;
+      var mx = e.clientX - S.sx, my = e.clientY - S.sy;
       S.rot = S.baseRot + mx * SPIN;                            // spin follows the hand…
       S.dx = MathUtils.clamp(S.baseDx + mx * 0.4, -boxWpx * 0.4, boxWpx * 0.4);   // …and so does the plant itself, sideways only,
+      S.pitch = MathUtils.clamp(S.basePitch + my * 0.25, -10, 85);   // …and dragging up / down tilts the view (the perspective), also sprung back on release
       var now = performance.now(), dt = Math.max(1, now - S.lastT);
       S.spinVel = 0.7 * S.spinVel + 0.3 * ((e.clientX - S.lastX) * SPIN / (dt / 1000));
       S.lastX = e.clientX; S.lastT = now;
@@ -192,17 +198,18 @@ import {
     function release() {
       if (!S.drag) return;
       S.drag = false; hero.classList.remove('is-dragging');
-      if (PLACE) return;
+      if (PLACE) { cfg.yaw = ((cfg.yaw % 360) + 360) % 360; layout(); save(); return; }
       S.vel = MathUtils.clamp(S.spinVel, -14, 14);              // keep the flick's momentum…
       var turns = Math.round((S.rot - S.home) / (Math.PI * 2));
       S.target = S.home + turns * Math.PI * 2;                  // …then settle on the nearest resting turn
+      S.pvel = 0;
       S.springing = true;
     }
     leafCanvas.addEventListener('pointerup', release);
     leafCanvas.addEventListener('pointercancel', release);
 
     /* ---------- render loop ---------- */
-    var last = performance.now();
+    var last = performance.now(), appliedPitch = S.pitch;
     function frame(now) {
       requestAnimationFrame(frame);
       if (hero.classList.contains('plant-off') || document.hidden) { last = now; return; }
@@ -212,10 +219,13 @@ import {
         var a = -40 * (S.rot - S.target) - 6 * S.vel; S.vel += a * dt; S.rot += S.vel * dt;
         var ax = -50 * S.dx - 8 * S.vx; S.vx += ax * dt; S.dx += S.vx * dt;
         var ay = -50 * S.dy - 8 * S.vy; S.vy += ay * dt; S.dy += S.vy * dt;
-        if (Math.abs(S.rot - S.target) < 0.0005 && Math.abs(S.vel) < 0.004 && Math.abs(S.dx) < 0.05 && Math.abs(S.dy) < 0.05 && Math.abs(S.vx) < 0.05) {
-          S.rot = S.target; S.vel = 0; S.dx = S.dy = S.vx = S.vy = 0; S.springing = false;
+        var ap = -40 * (S.pitch - cfg.pitch) - 6 * S.pvel; S.pvel += ap * dt; S.pitch += S.pvel * dt;   // the view tilts back to its resting angle
+        if (Math.abs(S.rot - S.target) < 0.0005 && Math.abs(S.vel) < 0.004 && Math.abs(S.dx) < 0.05 && Math.abs(S.dy) < 0.05 && Math.abs(S.vx) < 0.05 && Math.abs(S.pitch - cfg.pitch) < 0.03 && Math.abs(S.pvel) < 0.1) {
+          S.pitch = cfg.pitch; S.pvel = 0; S.rot = S.target; S.vel = 0; S.dx = S.dy = S.vx = S.vy = 0; S.springing = false;
         }
       }
+      if (PLACE) S.pitch = cfg.pitch;
+      if (S.pitch !== appliedPitch) { appliedPitch = S.pitch; layers.forEach(function (l) { aim(l.camera); }); }
       var yaw = PLACE && !S.drag ? rad(cfg.yaw) : S.rot;
       if (PLACE) { S.home = rad(cfg.yaw); if (!S.drag && !S.springing) S.rot = S.home; }
       layers.forEach(function (l) { l.group.rotation.y = yaw; l.renderer.render(l.scene, l.camera); });
@@ -224,7 +234,7 @@ import {
     }
 
     /* ---------- placement mode (?place) ---------- */
-    var panel, readout, slider;
+    var panel, readout, slider, dragMode = 'orbit';
     function save() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
     function round(v, n) { var p = Math.pow(10, n); return Math.round(v * p) / p; }
     function configText() { return '{ x: ' + round(cfg.x, 3) + ', y: ' + round(cfg.y, 3) + ', size: ' + round(cfg.size, 3) + ', yaw: ' + Math.round(cfg.yaw) + ', pitch: ' + Math.round(cfg.pitch) + ' }'; }
@@ -245,9 +255,10 @@ import {
       panel.className = 'place-panel';
       panel.innerHTML =
         '<strong>PLANT PLACEMENT</strong>' +
-        '<span class="place-help">Drag the plant to move it · scroll or + / − to resize · [ ] to turn · W / S or the slider to change the camera angle · arrows to nudge (Shift = bigger steps) · H hides this panel. ' +
+        '<span class="place-help">Drag the plant to turn it and tilt the view up / down (free, like a 3D viewer) · hold Shift (or pick Move) to drag it to a new place · scroll or + / − to resize · arrows nudge · H hides this panel. ' +
         'When it looks right, take a screenshot (or press Copy) and send it to me.</span>' +
-        '<label class="place-angle">Angle <input type="range" min="-5" max="60" step="1"> <span>W / S</span></label>' +
+        '<span class="place-mode">Drag to: <button type="button" data-m="orbit" class="is-on">Turn &amp; tilt</button><button type="button" data-m="move">Move</button></span>' +
+        '<label class="place-angle">Angle <input type="range" min="-10" max="85" step="1"> <span>W / S</span></label>' +
         '<pre class="place-read"></pre>' +
         '<span class="place-btns"><button type="button" data-a="copy">Copy values</button><button type="button" data-a="reset">Reset</button><button type="button" data-a="hide">Hide panel</button></span>';
       document.body.appendChild(panel);
@@ -256,6 +267,12 @@ import {
       slider.value = Math.round(cfg.pitch);
       slider.addEventListener('input', function () { cfg.pitch = +slider.value; layout(); save(); });
       panel.addEventListener('click', function (e) {
+        var m = e.target.getAttribute && e.target.getAttribute('data-m');
+        if (m) {
+          dragMode = m;
+          var mb = panel.querySelectorAll('[data-m]'); for (var q = 0; q < mb.length; q++) mb[q].classList.toggle('is-on', mb[q].getAttribute('data-m') === m);
+          leafCanvas.style.cursor = m === 'move' ? 'move' : 'grab';
+        }
         var a = e.target.getAttribute && e.target.getAttribute('data-a');
         if (a === 'copy') { var t = layoutKey + ': ' + configText(); if (navigator.clipboard) navigator.clipboard.writeText(t); e.target.textContent = 'Copied ✓'; setTimeout(function () { e.target.textContent = 'Copy values'; }, 1400); }
         if (a === 'reset') { try { localStorage.removeItem(STORE); } catch (x) {} location.reload(); }
@@ -271,7 +288,7 @@ import {
         else if (k === 'ArrowUp') cfg.y += step; else if (k === 'ArrowDown') cfg.y -= step;
         else if (k === '+' || k === '=') cfg.size *= 1.02; else if (k === '-' || k === '_') cfg.size /= 1.02;
         else if (k === '[') cfg.yaw -= 5; else if (k === ']') cfg.yaw += 5;
-        else if (k === 'w' || k === 'W') cfg.pitch = Math.min(60, cfg.pitch + (big ? 5 : 1)); else if (k === 's' || k === 'S') cfg.pitch = Math.max(-5, cfg.pitch - (big ? 5 : 1));
+        else if (k === 'w' || k === 'W') cfg.pitch = Math.min(85, cfg.pitch + (big ? 5 : 1)); else if (k === 's' || k === 'S') cfg.pitch = Math.max(-10, cfg.pitch - (big ? 5 : 1));
         else if (k === 'h' || k === 'H') panel.classList.toggle('is-hidden');
         else used = false;
         if (used) { e.preventDefault(); layout(); save(); }

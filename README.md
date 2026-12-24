@@ -37,10 +37,10 @@ no dependencies.
 - **3D hero plant** (home page) — a potted monstera stands at the right of the big "Aranya Archive" name, left side
   empty. It is split into two layers: the **pot** is drawn behind the name and the **leaves** in front of it, so the
   leaves overlap the letters. It doesn't turn by itself; the leaves sway gently (one slow wave that travels up the plant). **Drag it** and it spins on its
-  vertical axis and is pulled sideways with your hand, and dragging up / down tilts the view (the perspective);
-  on release it springs back to its resting pose. The resting camera angle is slightly raised so a little soil shows. Built with a small self-hosted three.js bundle (`assets/vendor/three-plant.min.js`), set up in
+  vertical axis and is pulled sideways with your hand, then springs back. The vertical angle is **locked** (resting camera angle 1°, so only a thin strip of soil shows);
+  change it only in placement mode. Built with a small self-hosted three.js bundle (`assets/vendor/three-plant.min.js`), set up in
   `assets/js/hero3d.js`. Phones / data-saver get lighter models. Rendering pauses once the hero scrolls away
-- **Placement mode** — open the home page with `?place` (e.g. `index.html?place`): drag the plant to turn it and tilt the view up / down (free, like a 3D viewer);
+- **Placement mode** — open the home page with `?place` (e.g. `index.html?place`): drag the plant to turn it and tilt the view up / down (free, like a 3D viewer — placement mode only);
   hold Shift (or pick Move) to drag it to a new place; scroll or `+` / `−` to resize; arrow keys nudge. A panel shows the exact numbers (`x`, `y`, `size`, `yaw`, `pitch`);
   paste or screenshot them and put them in `PLACEMENT` at the top of `hero3d.js`
 - **Category filter + search** (home page)

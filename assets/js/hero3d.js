@@ -9,7 +9,8 @@
 
    · It does not rotate on its own. The leaves sway a little (a vertex-shader bend, strongest at
      the tips; the pot is still).
-   · Drag it: it spins on its vertical axis and is pulled along with your hand, then springs back.
+   · Drag it: it spins on its vertical axis and is pulled sideways with your hand, then springs back. The vertical
+     angle (pitch) is LOCKED on the live page; it can only be changed in placement mode.
    · Placement mode: open the page with ?place and drag / scroll / arrow-keys to put the plant
      exactly where you want it; the panel shows the numbers to copy or screenshot, which then get
      written into PLACEMENT below.
@@ -35,8 +36,8 @@ import {
      pitch camera angle above the plant, in degrees (0 = straight on, more = looking down on the soil)
      Sizes are tied to the page WIDTH, like the name, so plant and name keep their relationship. */
   var PLACEMENT = {
-    desktop: { x: 0.668, y: 0.26, size: 0.49, yaw: 25, pitch: 14 },
-    mobile:  { x: 0.6,   y: 0.46, size: 0.9,  yaw: 25, pitch: 14 }
+    desktop: { x: 0.668, y: 0.26, size: 0.49, yaw: 25, pitch: 1 },
+    mobile:  { x: 0.6,   y: 0.46, size: 0.9,  yaw: 25, pitch: 1 }
   };
   var ASPECT = 1.3;                                   // plant box width / height
 
@@ -187,10 +188,9 @@ import {
         layout(); save();
         return;
       }
-      var mx = e.clientX - S.sx, my = e.clientY - S.sy;
+      var mx = e.clientX - S.sx;
       S.rot = S.baseRot + mx * SPIN;                            // spin follows the hand…
       S.dx = MathUtils.clamp(S.baseDx + mx * 0.4, -boxWpx * 0.4, boxWpx * 0.4);   // …and so does the plant itself, sideways only,
-      S.pitch = MathUtils.clamp(S.basePitch + my * 0.25, -10, 85);   // …and dragging up / down tilts the view (the perspective), also sprung back on release
       var now = performance.now(), dt = Math.max(1, now - S.lastT);
       S.spinVel = 0.7 * S.spinVel + 0.3 * ((e.clientX - S.lastX) * SPIN / (dt / 1000));
       S.lastX = e.clientX; S.lastT = now;

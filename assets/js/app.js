@@ -897,6 +897,8 @@
 
       hero.style.transform = 'translate3d(0,' + (-lift * 0.35) + 'px,0)';
       hero.style.opacity = String(1 - p);
+      hero.style.setProperty('--py', (-lift * 0.4).toFixed(1) + 'px');     // the 3D plant is its own depth layer: it rises faster than the page and grows a little
+      hero.style.setProperty('--ps', (1 + p * 0.14).toFixed(3));
       hero.classList.toggle('plant-off', p >= 0.98);   // stop rendering the 3D plant once the hero is gone
       content.style.transform = 'translate3d(0,' + (-lift * 0.8) + 'px,0) scale(' + (1 + fill * Math.min(1, p * 2.5)) + ')';
       content.style.opacity = String(Math.max(0, 1 - p * 1.5));

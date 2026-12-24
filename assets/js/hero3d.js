@@ -36,8 +36,8 @@ import {
      pitch camera angle above the plant, in degrees (0 = straight on, more = looking down on the soil)
      Sizes are tied to the page WIDTH, like the name, so plant and name keep their relationship. */
   var PLACEMENT = {
-    desktop: { x: 0.668, y: 0.26, size: 0.49, yaw: 25, pitch: 1 },
-    mobile:  { x: 0.6,   y: 0.46, size: 0.9,  yaw: 25, pitch: 1 }
+    desktop: { x: 0.668, y: 0.29, size: 0.49, yaw: 25, pitch: 1 },
+    mobile:  { x: 0.6,   y: 0.74, size: 0.9,  yaw: 25, pitch: 1 }
   };
   var ASPECT = 1.3;                                   // plant box width / height
 

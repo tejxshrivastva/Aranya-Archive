@@ -715,36 +715,58 @@ button { font-family: inherit; }
 
 /* =========================================================================
    CLEAR LIQUID GLASS — one material for every card, header, footer, field and button.
-   Reference: a near-clear pane with a thick glossy double rim (outer cool line, bright band, inner line),
-   black DM Sans text, and glass pill buttons.
+   Reference: a clear pane edged by a thick glossy glass tube — a thin grey outer line, a wide translucent
+   grey-white band that catches light at opposite corners, a bright inner line, and a soft lip near the top.
+   Black DM Sans text, glass pill buttons with the same tube rim.
    ========================================================================= */
 :root {
-  --glass-clear: linear-gradient(170deg, rgba(255,255,255,.96) 0%, rgba(247,250,254,.8) 45%, rgba(228,238,249,.78) 100%);
-  --rim-line:    rgba(140,162,190,.6);
-  --rim: 0 22px 40px -24px rgba(24,40,66,.34), 0 6px 14px -8px rgba(24,40,66,.16),
-         inset 0 0 0 6px rgba(255,255,255,.92), inset 0 0 0 7.5px rgba(150,172,200,.45),
-         inset 0 11px 16px -6px rgba(255,255,255,.95), inset 0 -16px 24px -14px rgba(120,146,178,.34);
-  --rim-sm: 0 8px 14px -8px rgba(24,40,66,.34),
-         inset 0 0 0 2.5px rgba(255,255,255,.9), inset 0 0 0 3.5px rgba(150,172,200,.4),
-         inset 0 2px 4px rgba(255,255,255,.95), inset 0 -6px 10px -6px rgba(120,146,178,.28);
+  --glass-clear: linear-gradient(180deg, #ffffff 0%, rgba(247,249,252,.92) 55%, rgba(238,243,249,.9) 100%);
+  --rim-line:    rgba(150,165,186,.8);
+  --tube: linear-gradient(135deg, #ffffff 0%, rgba(190,201,216,.92) 20%, rgba(232,237,243,.9) 46%, rgba(186,197,212,.92) 72%, #ffffff 100%);
+  /* tube rim from shadows only (for panels / fields): white line, translucent grey band, white line, grey line */
+  --rim: 0 22px 40px -24px rgba(24,40,66,.3), 0 6px 14px -8px rgba(24,40,66,.14),
+         inset 0 0 0 1px rgba(255,255,255,.95), inset 0 0 0 7px rgba(205,214,226,.8),
+         inset 0 0 0 8px rgba(255,255,255,.95), inset 0 0 0 9px rgba(160,175,196,.5);
+  --rim-sm: 0 8px 14px -8px rgba(24,40,66,.32),
+         inset 0 0 0 1px rgba(255,255,255,.95), inset 0 0 0 4px rgba(205,214,226,.8),
+         inset 0 0 0 5px rgba(255,255,255,.95), inset 0 0 0 6px rgba(160,175,196,.5),
+         inset 0 -5px 7px -4px rgba(140,156,178,.28);
 }
 .card__glass, .nav, .controls__search, .views, .footer__form, .footer__card {
-  background: var(--glass-clear); border: 1.5px solid var(--rim-line); box-shadow: var(--rim);
+  background: var(--glass-clear); border: 1px solid var(--rim-line); box-shadow: var(--rim);
 }
-.card__glass { border-radius: 28px; }
-.card__frost, .card__edge, .card__streak { display: none; }
-.card__sheen { opacity: .5; }
+/* the product card: the rim is a real gradient tube (.card__edge), with a thin line inside it and a soft top lip */
+.card__glass { border-radius: 30px; box-shadow: 0 24px 42px -26px rgba(24,40,66,.34), 0 6px 14px -8px rgba(24,40,66,.14); }
+.card__edge {
+  display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: 30px; padding: 10px;
+  background: var(--tube);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.card__frost {
+  display: block; position: absolute; inset: 10px; z-index: 1; pointer-events: none; border-radius: 21px; background: none;
+  border: 1px solid rgba(160,175,196,.6); box-shadow: 0 0 0 1px rgba(255,255,255,.9), inset 0 6px 10px -6px rgba(150,165,186,.3);
+}
+.card__streak {
+  display: block; position: absolute; z-index: 1; pointer-events: none; top: 16px; left: 18px; right: 18px; width: auto; height: 46px;
+  transform: none; opacity: 1; background: none; border-radius: 16px 16px 0 0;
+  border-top: 1.5px solid rgba(255,255,255,.95); box-shadow: 0 -1px 0 rgba(170,185,205,.28);
+}
+.card__sheen { opacity: .35; }
+.card__wish { top: 20px; right: 20px; }
 .nav { box-shadow: var(--rim-sm), 0 14px 30px -18px rgba(24,40,66,.32); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); }
-.nav__links a:hover, .nav__links a.is-active { background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 1px rgba(140,162,190,.55); }
+.nav__links a:hover, .nav__links a.is-active { background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 1px rgba(160,175,196,.6); }
 .controls__search, .views, .footer__form { box-shadow: var(--rim-sm); }
+/* glass buttons: the same tube rim, scaled down */
 .card__wish, .card__add, .bag__btn.clear, .nav__burger {
-  background: var(--glass-clear); border: 1.5px solid var(--rim-line); box-shadow: var(--rim-sm); color: #000;
+  background: linear-gradient(180deg, #ffffff 0%, rgba(240,244,249,.95) 100%); border: 1px solid var(--rim-line); box-shadow: var(--rim-sm); color: #000;
 }
-.card__wish { background: rgba(255,255,255,.55); }
-.card__add { height: 46px; border-radius: 23px; }
+.card__wish { background: linear-gradient(180deg, #ffffff, rgba(240,244,249,.95)); }
+.card__add { height: 46px; border-radius: 23px; font-size: 17px; font-weight: 500; }
 .card__add.is-added { background: #000; color: #fff; border-color: #000; box-shadow: none; }
+.card__body { padding: 6px 22px 22px; }
 .card__cat, .card__care-label, .card__care-text, .card__desc, .card__price, .card__name { color: #000; }
-.card__care-meter { color: #6f9440; }              /* the green dots in the reference */
-.footer__card { margin-top: 8px; padding: clamp(28px, 4vw, 48px); border-radius: 28px; }
-.bag { border: 1.5px solid var(--rim-line); }
+.card__care-meter { color: #6f9440; font-size: 11px; }              /* the green dots in the reference */
+.footer__card { margin-top: 8px; padding: clamp(30px, 4vw, 50px); border-radius: 30px; }
+.bag { border: 1px solid var(--rim-line); }
 .views__btn.is-active { box-shadow: none; }

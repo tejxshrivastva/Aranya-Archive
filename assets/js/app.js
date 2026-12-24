@@ -961,7 +961,7 @@
       html += '<a class="trail__node" href="' + t[0] + '" style="--i:' + i + '" aria-label="' + t[1] + '"><g class="trail__in"><g class="trail__hov">' +
               '<circle class="trail__hit" r="28"/><circle class="trail__ring" r="21"/>' +
               '<g class="trail__icon" transform="translate(-10 -10) scale(.8333)"><path d="' + t[2] + '"/></g>' +
-              '<text class="trail__label" x="35" y="4">' + t[1] + '</text></g></g></a>';
+              '<text class="trail__label" x="36" y="5.5">' + t[1] + '</text></g></g></a>';
     });
     hero.insertAdjacentHTML('beforeend', html + '</svg>');
     var svg = hero.querySelector('.hero__trail'), line = svg.querySelector('.trail__line');

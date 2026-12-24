@@ -7,8 +7,8 @@
 <meta name="description" content="Aranya Archive — living art for the modern sanctuary. Explore care essentials.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon-180.png">
 <meta property="og:image" content="assets/thumbnail.png">
@@ -16,102 +16,105 @@
 <meta property="og:description" content="Living art for the modern sanctuary.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="assets/thumbnail.png">
-<link rel="stylesheet" href="assets/css/styles.css?v=3">
+<link rel="stylesheet" href="assets/css/styles.css?v=4">
 <script>window.ARANYA_PAGE = 'care';</script>
 </head>
-<body>
+<body class="is-inner">
 
-<header class="site-header">
-  <nav class="nav">
-    <a class="nav__brand" href="index.html">
-      <img src="assets/logo-leaf.png" alt="Aranya Archive">
-      <span class="nav__brand-name">Aranya Archive</span>
-    </a>
-    <div class="nav__links">
-      <a href="index.html#catalog">Botanicals</a>
-      <a href="seeds.html">Seeds</a>
-      <a href="vessels.html">Vessels</a>
-      <a href="pedestals.html">Pedestals</a>
-      <a href="care.html" class="is-active">Care</a>
+<div class="shell" id="catalog">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__top">
+      <a class="sidebar__brand" href="index.html">
+        <img src="assets/logo-leaf.png" alt="" width="30" height="30">
+        <span>Aranya Archive</span>
+      </a>
+      <button class="sidebar__burger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar-body"><svg class="ico " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16"/><path d="M4 16h16"/></svg></button>
     </div>
-    <div class="nav__actions">
-      <button class="nav__burger" aria-label="Menu">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"></line><line x1="4" y1="16" x2="20" y2="16"></line></svg>
-      </button>
-    </div>
-  </nav>
-  <div class="mobile-menu">
-    <a href="index.html#catalog">Botanicals</a>
-    <a href="seeds.html">Seeds</a>
-    <a href="vessels.html">Vessels</a>
-    <a href="pedestals.html">Pedestals</a>
-    <a href="care.html">Care</a>
-  </div>
-</header>
-
-<section class="catalog" id="catalog">
-  <div class="catalog__inner">
-    <div class="catalog__top-pad inner"></div>
-    <div class="catalog__meta">
-      <div>
-        <div class="catalog__kicker"><span class="rule"></span>BOTANICAL CARE</div>
-        <h2 class="catalog__headline">Explore care essentials</h2>
+    <div class="sidebar__body" id="sidebar-body">
+      <nav class="sidebar__nav" aria-label="Collections">
+        <div class="sidebar__label">LIVING</div>
+        <a class="sidebar__link" href="index.html"><svg class="ico " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z"/><path d="M5 19l7-7"/></svg><span>Botanicals</span></a>
+        <a class="sidebar__link" href="seeds.html"><svg class="ico " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg><span>Seeds</span></a>
+        <div class="sidebar__label">ATELIER</div>
+        <a class="sidebar__link" href="vessels.html"><svg class="ico " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v3c-3 2-4 5-4 8a6 6 0 0 0 12 0c0-3-1-6-4-8V3"/></svg><span>Vessels</span></a>
+        <a class="sidebar__link" href="pedestals.html"><svg class="ico " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h12"/><path d="M8 5v13"/><path d="M16 5v13"/><path d="M5 20h14"/></svg><span>Pedestals</span></a>
+        <a class="sidebar__link is-active" href="care.html" aria-current="page"><svg class="ico " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><span>Care</span></a>
+      </nav>
+      <div class="sidebar__foot">
+        <a class="pill pill--grey" href="https://wa.me/919399734130" target="_blank" rel="noopener"><svg class="ico " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.2A8 8 0 1 1 21 12z"/></svg><span>WhatsApp us</span></a>
+        <button class="pill pill--splash" data-bag-toggle type="button"><svg class="ico " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><span>Bag<span class="pill__count" data-bag-count></span></span></button>
       </div>
-      <div class="catalog__count" id="count"></div>
     </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head">
+      <div class="page-head__kicker">BOTANICAL CARE</div>
+      <h1 class="page-head__title">Explore care essentials</h1>
+    </header>
+
+    <div class="prompt">
+      <label class="prompt__bar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+        <input id="search" type="search" placeholder="Search the archive" aria-label="Search the archive">
+      </label>
+    </div>
+
+    <div class="controls">
+      <div class="controls__count" id="count"></div>
+    </div>
+
     <div class="grid" id="grid"></div>
-  </div>
-</section>
 
-<footer class="footer">
-  <div class="footer__card">
-    <div class="footer__grid">
-      <div>
-        <div class="footer__brand-row">
-          <img src="assets/logo-leaf.png" alt="Aranya Archive">
-          <span class="footer__brand-name">Aranya Archive</span>
+    <footer class="footer">
+      <div class="footer__grid">
+        <div>
+          <div class="footer__brand-row">
+            <img src="assets/logo-leaf.png" alt="" width="30" height="30">
+            <span class="footer__brand-name">Aranya Archive</span>
+          </div>
+          <p class="footer__blurb">Living art for the modern sanctuary.</p>
         </div>
-        <p class="footer__blurb">Living art for the modern sanctuary.</p>
-      </div>
-      <div>
-        <div class="footer__col-head">Shop</div>
-        <div class="footer__links">
-          <a href="index.html#catalog">Botanicals</a>
-          <a href="seeds.html">Seeds</a>
-          <a href="vessels.html">Vessels</a>
-          <a href="pedestals.html">Pedestals</a>
-          <a href="care.html">Care</a>
+        <div>
+          <div class="footer__col-head">Shop</div>
+          <div class="footer__links">
+            <a href="index.html#catalog">Botanicals</a>
+            <a href="seeds.html">Seeds</a>
+            <a href="vessels.html">Vessels</a>
+            <a href="pedestals.html">Pedestals</a>
+            <a href="care.html">Care</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer__col-head">Living Botanicals</div>
+          <div class="footer__links">
+            <a href="index.html#catalog">Succulents &amp; Cacti</a>
+            <a href="index.html#catalog">Signature Foliage</a>
+            <a href="index.html#catalog">Florals &amp; Blooms</a>
+            <a href="index.html#catalog">Trees &amp; Bonsai</a>
+            <a href="index.html#catalog">Vines &amp; Climbers</a>
+            <a href="index.html#catalog">Aquatic Flora</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer__col-head">Private Consultation</div>
+          <p class="footer__consult-copy">Share your email with us for personalized styling and botanical guidance. We look forward to connecting with you.</p>
+          <form class="footer__form">
+            <input type="email" placeholder="you@email.com" aria-label="Your email" required>
+            <button type="submit">Inquire</button>
+          </form>
         </div>
       </div>
-      <div>
-        <div class="footer__col-head">Living Botanicals</div>
-        <div class="footer__links">
-          <a href="index.html#catalog">Succulents &amp; Cacti</a>
-          <a href="index.html#catalog">Signature Foliage</a>
-          <a href="index.html#catalog">Florals &amp; Blooms</a>
-          <a href="index.html#catalog">Trees &amp; Bonsai</a>
-          <a href="index.html#catalog">Vines &amp; Climbers</a>
-          <a href="index.html#catalog">Aquatic Flora</a>
-        </div>
+      <div class="footer__bar">
+        <span>© 2026 Aranya Archive · Living Collection</span>
+        <span>Rooted &amp; shipped across India</span>
       </div>
-      <div>
-        <div class="footer__col-head">Private Consultation</div>
-        <p class="footer__consult-copy">Share your email with us for personalized styling and botanical guidance. We look forward to connecting with you.</p>
-        <form class="footer__form">
-          <input type="email" placeholder="you@email.com" aria-label="Your email" required>
-          <button type="submit">Inquire</button>
-        </form>
-      </div>
-    </div>
-    <div class="footer__bar">
-      <span>© 2026 Aranya Archive · Living Collection</span>
-      <span>Rooted &amp; shipped across India</span>
-    </div>
-  </div>
-</footer>
+    </footer>
+  </main>
+</div>
 
 <div class="bag-wrap hidden" id="bag"></div>
 
-<script src="assets/js/app.js?v=3"></script>
+<script src="assets/js/app.js?v=4"></script>
 </body>
 </html>

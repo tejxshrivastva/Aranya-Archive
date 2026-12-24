@@ -1,5 +1,5 @@
 /* =========================================================================
-   ARANYA ARCHIVE — Glass Storefront
+   ARANYA ARCHIVE — Storefront
    Framework-free application logic (data, catalog, wishlist, cart, checkout).
    Each page sets window.ARANYA_PAGE before loading this script.
    ========================================================================= */
@@ -235,7 +235,6 @@
     return '' +
     '<article class="card" data-id="' + esc(it.id) + '">' +
       '<div class="card__glass">' +
-        '<div class="card__frost"></div><div class="card__edge"></div><div class="card__streak"></div><div class="card__sheen"></div>' +
         '<div class="card__media">' +
           '<button class="card__wish' + (isWished ? ' is-wished' : '') + '" data-wish="' + esc(it.id) + '" aria-label="Save to wishlist" aria-pressed="' + isWished + '">' +
             '<svg width="17" height="17" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>' +
@@ -364,10 +363,27 @@
   function renderBag() {
     if (!bagWrap) return;
     var arr = Object.keys(bag).map(function (k) { return bag[k]; });
-    if (!arr.length) { bagWrap.className = 'bag-wrap hidden'; bagWrap.innerHTML = ''; return; }
-    bagWrap.className = 'bag-wrap';
     var count = arr.reduce(function (n, i) { return n + i.qty; }, 0);
     var total = arr.reduce(function (n, i) { return n + i.price * i.qty; }, 0);
+
+    // sidebar "Bag" pill shows the running count
+    var counters = document.querySelectorAll('[data-bag-count]');
+    for (var c = 0; c < counters.length; c++) counters[c].textContent = count ? ' · ' + count : '';
+
+    if (!arr.length) {
+      if (!bagOpen) { bagWrap.className = 'bag-wrap hidden'; bagWrap.innerHTML = ''; return; }
+      bagWrap.className = 'bag-wrap';
+      bagWrap.innerHTML =
+        '<div class="bag"><div>' +
+          '<div class="bag__head">' +
+            '<span class="bag__head-title">Your bag <span>(0)</span></span>' +
+            '<button class="bag__min" data-bag-toggle aria-label="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></button>' +
+          '</div>' +
+          '<div class="bag__empty">Nothing here yet. Add a plant, seed or vessel and it will wait for you here.</div>' +
+        '</div></div>';
+      return;
+    }
+    bagWrap.className = 'bag-wrap';
 
     if (!bagOpen) {
       bagWrap.innerHTML =
@@ -416,65 +432,129 @@
   }
 
   /* ---------------------------------------------------------------------
-     NAV: scroll shrink + mobile menu
+     SIDEBAR: mobile menu toggle
      --------------------------------------------------------------------- */
   function initNav() {
-    var nav = document.querySelector('.nav');
-    var burger = document.querySelector('.nav__burger');
-    var menu = document.querySelector('.mobile-menu');
-    if (burger && menu) {
-      burger.addEventListener('click', function () { menu.classList.toggle('open'); });
-      var mlinks = menu.querySelectorAll('a');
-      for (var i = 0; i < mlinks.length; i++) mlinks[i].addEventListener('click', function () { menu.classList.remove('open'); });
+    var sidebar = document.getElementById('sidebar');
+    var burger = sidebar && sidebar.querySelector('.sidebar__burger');
+    if (!sidebar || !burger) return;
+    function setOpen(open) {
+      sidebar.classList.toggle('open', open);
+      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
-    if (!nav) return;
-    var ticking = false;
-    function onScroll() {
-      if (ticking) return; ticking = true;
-      requestAnimationFrame(function () {
-        var y = window.scrollY || window.pageYOffset || 0;
-        nav.classList.toggle('shrunk', y > 30);
-        var hero = document.querySelector('.hero');
-        var header = document.querySelector('.site-header');
-        if (hero && header) header.classList.toggle('is-hidden', y < hero.offsetHeight - 80);
-        ticking = false;
-      });
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    burger.addEventListener('click', function () { setOpen(!sidebar.classList.contains('open')); });
+    var links = sidebar.querySelectorAll('.sidebar__link');
+    for (var i = 0; i < links.length; i++) links[i].addEventListener('click', function () { setOpen(false); });
   }
 
-  /* Hero exit parallax: the black section lingers and fades while the next one
-     slides over it; the text rises faster, grows into its side padding, fades. */
+  /* Hero exit: the midnight section lingers and fades while the app shell
+     slides up over it. */
   function initHeroParallax() {
     var hero = document.querySelector('.hero');
-    var content = hero && hero.querySelector('.hero__content');
-    if (!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var eased = window.scrollY, running = false;
-
+    if (!hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var ticking = false;
     function frame() {
-      var y = window.scrollY;
-      eased += (y - eased) * 0.14;
-      if (Math.abs(y - eased) < 0.5) eased = y;
-
-      var h = hero.offsetHeight;
-      var p = Math.min(1, Math.max(0, eased / h));
-      var lift = Math.min(p * h, Math.max(0, y) * 2);
-      var fill = hero.clientWidth / content.offsetWidth - 1;
-
-      hero.style.transform = 'translate3d(0,' + (-lift * 0.35) + 'px,0)';
-      hero.style.opacity = String(1 - p);
-      content.style.transform = 'translate3d(0,' + (-lift * 0.8) + 'px,0) scale(' + (1 + fill * Math.min(1, p * 2.5)) + ')';
-      content.style.opacity = String(Math.max(0, 1 - p * 1.5));
-
-      if (eased !== y) requestAnimationFrame(frame); else running = false;
+      var y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      var h = hero.offsetHeight || 1;
+      var p = Math.min(1, y / h);
+      hero.style.transform = 'translate3d(0,' + (-y * 0.3) + 'px,0)';
+      hero.style.opacity = String(1 - p * p);
+      ticking = false;
     }
-    function start() {
-      if (!running) { running = true; requestAnimationFrame(frame); }
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(frame); }
+    }, { passive: true });
+    window.addEventListener('resize', frame);
+    frame();
+  }
+
+  /* ASCII wordmark: "Aranya Archive" drawn as outlined block letters inside a
+     field of blue monospace glyphs, bowed into a lens so the band reads as a
+     curved screen. Rendered once per size on a canvas (no animation cost). */
+  function initAscii() {
+    var cv = document.getElementById('ascii');
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d');
+    var FIELD = ' ..::--==++*%#';
+    var timer;
+
+    function rand(i, j) { // deterministic noise so resizes don't shimmer
+      var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+      return s - Math.floor(s);
     }
-    window.addEventListener('scroll', start, { passive: true });
-    window.addEventListener('resize', start);
-    start();
+
+    function draw() {
+      var w = cv.clientWidth, h = cv.clientHeight;
+      if (!w || !h) return;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      var small = w < 700;
+      var fs = small ? 8 : (w < 1100 ? 10 : 12);          // glyph size in px
+      var cw = fs * 0.6, ch = fs * 1.2;                    // monospace cell
+      var cols = Math.floor(w / cw), rows = Math.floor(h / ch);
+      if (cols < 10 || rows < 6) return;
+
+      // mask: render the wordmark into a cols x rows bitmap (1 px = 1 cell)
+      var mask = document.createElement('canvas');
+      mask.width = cols; mask.height = rows;
+      var mc = mask.getContext('2d');
+      var squash = cw / ch;                                // cells are taller than wide
+      mc.setTransform(1, 0, 0, squash, 0, 0);
+      mc.fillStyle = '#fff'; mc.textAlign = 'center'; mc.textBaseline = 'middle';
+      var lines = small ? ['ARANYA', 'ARCHIVE'] : ['ARANYA ARCHIVE'];
+      var family = '"DM Sans", "Arial Black", Impact, sans-serif';
+      var probe = 100;
+      mc.font = '800 ' + probe + 'px ' + family;
+      var widest = 0;
+      lines.forEach(function (t) { widest = Math.max(widest, mc.measureText(t).width); });
+      var size = probe * (cols * (small ? 0.84 : 0.9)) / widest;
+      var maxByHeight = (rows / squash) * 0.62 / lines.length;
+      size = Math.min(size, maxByHeight);
+      mc.font = '800 ' + size + 'px ' + family;
+      var cy = (rows / squash) / 2, lh = size * 1.02;
+      lines.forEach(function (t, i) {
+        mc.fillText(t, cols / 2, cy + (i - (lines.length - 1) / 2) * lh);
+      });
+      var px = mc.getImageData(0, 0, cols, rows).data;
+      function on(c, r) {
+        if (c < 0 || r < 0 || c >= cols || r >= rows) return false;
+        return px[(r * cols + c) * 4 + 3] > 110;
+      }
+
+      ctx.font = fs + 'px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.textBaseline = 'top';
+      for (var r = 0; r < rows; r++) {
+        var t = (r + 0.5) / rows * 2 - 1;                  // -1 .. 1 down the band
+        var s = 1 - 0.1 * t * t;                           // lens bow
+        var x0 = (w - cols * cw * s) / 2;
+        for (var c = 0; c < cols; c++) {
+          var inside = on(c, r), ch2, col;
+          if (inside) {
+            var edge = !on(c - 1, r) || !on(c + 1, r) || !on(c, r - 1) || !on(c, r + 1);
+            if (edge) { ch2 = '#'; col = 'rgba(190,214,255,.95)'; }
+            else      { ch2 = rand(c, r) > .5 ? '%' : '@'; col = 'rgba(96,132,236,.75)'; }
+          } else {
+            var n = rand(c, r);
+            if (n < 0.38) continue;
+            ch2 = FIELD.charAt(1 + Math.floor(rand(r, c) * (FIELD.length - 1)));
+            col = 'rgba(58,88,200,' + (0.28 + n * 0.4).toFixed(2) + ')';
+          }
+          ctx.fillStyle = col;
+          ctx.fillText(ch2, x0 + c * cw * s, r * ch);
+        }
+      }
+    }
+
+    function schedule() { clearTimeout(timer); timer = setTimeout(draw, 120); }
+    window.addEventListener('resize', schedule);
+    var ready = document.fonts && document.fonts.load
+      ? Promise.all([document.fonts.load('12px "JetBrains Mono"'), document.fonts.load('800 40px "DM Sans"')])
+      : Promise.resolve();
+    ready.then(draw, draw);
+    draw();
   }
 
   /* ---------------------------------------------------------------------
@@ -531,6 +611,7 @@
     renderBag();
     initNav();
     initHeroParallax();
+    initAscii();
     initDelegation();
     initConsultForm();
   }

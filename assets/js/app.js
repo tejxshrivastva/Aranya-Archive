@@ -324,7 +324,7 @@
      --------------------------------------------------------------------- */
   var VIEW_KEY = 'aranya.view3';
   var viewMode = 'cards';
-  try { var savedView = localStorage.getItem(VIEW_KEY); if (savedView === 'cards' || savedView === 'honey' || savedView === 'scatter') viewMode = savedView; } catch (e) {}
+  /* Cards only: the Honeycomb and Scatter layouts below are switched off (no switcher, saved choices ignored). */
   function applyViewClass() {
     document.body.classList.toggle('view-cards', viewMode === 'cards');
     if (gridEl) gridEl.className = viewMode === 'cards' ? 'grid' : 'zigzag';
@@ -1007,7 +1007,6 @@
     }
 
     renderChips();
-    buildViews();
     renderGrid();
     initField();
     renderBag();

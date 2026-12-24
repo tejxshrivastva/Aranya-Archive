@@ -17,16 +17,7 @@ no dependencies.
 
 ## Features
 
-- **Three views**, switched with the **Cards · Honeycomb · Scatter** control above the products (your choice is remembered):
-  **Cards** (default) — the original grid of frosted-glass product cards on the white page;
-  **Honeycomb** — a wall of hexagonal oak cells like a honeycomb shelf, one big plant standing on the floor of each
-  cell; **Scatter** — the staggered zig-zag of loose plants. The wood is drawn in SVG behind the plants (`honeyCell()` in
-  `assets/js/app.js`: oak-grain frame, lit floor, darker ceiling and walls, a soft shadow on the wall; `assets/oak.webp`
-  is the generated grain texture)
-- **Spacious by design** — Honeycomb uses **3 columns** on desktop (2 for a very short list), **2 on tablets, 1 on phones**, so
-  cells and plants stay large (cell radius up to 300 px; plants are sized to the cell's opening and never taller than it).
-  Neighbouring columns are offset by half a cell like a real honeycomb. Botanicals (44) → 3 × 15, Seeds (16) → 3 × 6,
-  Vessels / Pedestals (12) → 3 × 4, Care (8) → 3 × 3. Search and filters re-flow it live
+- **Product cards only** — the grid of clear-glass product cards. (The Honeycomb and Scatter layouts are still in `app.js` but switched off: no switcher is built.)
 - **3D feel** — a gentle sway, pointer-driven 3D tilt and a light scroll-depth parallax; each plant
   rises out of the page the first time it scrolls into view. (No shadows — flat cut-outs don't take them well.)
 - **Hover-only glass cards** — nothing is shown but the plants until you hover one; a pentagon

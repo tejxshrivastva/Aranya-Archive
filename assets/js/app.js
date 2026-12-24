@@ -943,6 +943,52 @@
     }, { passive: true });
   }
 
+  /* Hero trail: a fine line hangs from the top of the hero and sweeps down to the left, with five small rings
+     along it, one per category (a line symbol in each, a label beside it). The curve and ring positions are
+     computed from the hero's size, so it re-flows on resize. Phones get a shorter arc without labels. */
+  var TRAIL = [
+    ['index.html#catalog', 'Botanicals', 'M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19L14 10'],
+    ['seeds.html',         'Seeds',      'M12 21v-8M12 13c0-4-3-6-6-6 0 3 2 6 6 6zM12 11c0-3 2-5 5-5 0 3-2 5-5 5z'],
+    ['vessels.html',       'Vessels',    'M5 7h14v3H5zM6.5 10l1.2 9h8.6l1.2-9'],
+    ['pedestals.html',     'Pedestals',  'M6 5h12v2.5H6zM9.5 7.5V17M14.5 7.5V17M7 17h10v2.5H7z'],
+    ['care.html',          'Care',       'M12 4c3.5 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2.5-5.5 6-10zM9.5 14.5a2.6 2.6 0 0 0 2 2.4']
+  ];
+  function initHeroTrail() {
+    var hero = document.querySelector('.hero');
+    if (!hero || hero.querySelector('.hero__trail')) return;
+    var html = '<svg class="hero__trail" aria-label="Browse by category" role="navigation"><path class="trail__line" pathLength="1" d="M0 0"/>';
+    TRAIL.forEach(function (t, i) {
+      html += '<a class="trail__node" href="' + t[0] + '" style="--i:' + i + '" aria-label="' + t[1] + '"><g class="trail__in"><g class="trail__hov">' +
+              '<circle class="trail__hit" r="28"/><circle class="trail__ring" r="21"/>' +
+              '<g class="trail__icon" transform="translate(-10 -10) scale(.8333)"><path d="' + t[2] + '"/></g>' +
+              '<text class="trail__label" x="35" y="4">' + t[1] + '</text></g></g></a>';
+    });
+    hero.insertAdjacentHTML('beforeend', html + '</svg>');
+    var svg = hero.querySelector('.hero__trail'), line = svg.querySelector('.trail__line');
+    var nodes = svg.querySelectorAll('.trail__node');
+
+    function layout() {
+      var W = hero.clientWidth, H = hero.clientHeight, phone = W < 820, d, fr;
+      if (phone) {
+        d = 'M' + 0.80 * W + ' ' + (-0.03 * H) + 'C' + 0.78 * W + ' ' + 0.12 * H + ' ' + 0.45 * W + ' ' + 0.22 * H + ' ' + (-0.03 * W) + ' ' + 0.26 * H;
+        fr = [0.13, 0.32, 0.51, 0.70, 0.89];
+      } else {
+        d = 'M' + 0.405 * W + ' ' + (-0.03 * H) + 'C' + 0.385 * W + ' ' + 0.30 * H + ' ' + 0.24 * W + ' ' + 0.47 * H + ' ' + (-0.03 * W) + ' ' + 0.52 * H;
+        fr = [0.10, 0.29, 0.48, 0.67, 0.87];
+      }
+      svg.classList.toggle('is-phone', phone);
+      line.setAttribute('d', d);
+      var len = line.getTotalLength(), r = phone ? 17 : 21;
+      for (var i = 0; i < nodes.length; i++) {
+        var pt = line.getPointAtLength(len * fr[i]);
+        nodes[i].setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ')');
+        nodes[i].querySelector('.trail__ring').setAttribute('r', r);
+      }
+    }
+    layout();
+    if ('ResizeObserver' in window) new ResizeObserver(layout).observe(hero); else window.addEventListener('resize', layout);
+  }
+
   /* ---------------------------------------------------------------------
      EVENT DELEGATION
      --------------------------------------------------------------------- */
@@ -1013,6 +1059,7 @@
     initNav();
     initHeroParallax();
     initHeroSnap();
+    initHeroTrail();
     initDelegation();
     initConsultForm();
   }

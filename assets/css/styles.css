@@ -782,3 +782,8 @@ button { font-family: inherit; }
 
 /* cards need room for their text: 3 columns on mid-size screens */
 @media (max-width: 1240px) and (min-width: 821px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* cards use the full width: the side padding equals the gap between cards */
+.catalog__inner { max-width: none; }
+.grid { max-width: none; margin-left: 0; margin-right: 0; gap: var(--gutter); }
+@media (min-width: 1800px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

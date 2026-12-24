@@ -38,7 +38,7 @@ no dependencies.
   and soft shadow — used for the cards, buttons and the bag (`--glass-fill` in `styles.css`)
 - **3D hero plant** (home page) — a potted monstera stands at the right of the big "Aranya Archive" name, left side
   empty. It is split into two layers: the **pot** is drawn behind the name and the **leaves** in front of it, so the
-  leaves overlap the letters. It doesn't turn by itself; the leaves sway gently (one slow wave that travels up the plant). **Drag it** and it spins on its
+  leaves overlap the letters. It doesn't turn by itself; the leaves stay still (the sway is switched off: `ampU` in `hero3d.js`; set it to 0.03 to bring the gentle wave back), and the plant moves on its own scroll-parallax layer. **Drag it** and it spins on its
   vertical axis and is pulled sideways with your hand, then springs back. The vertical angle is **locked** (resting camera angle 1°, so only a thin strip of soil shows);
   change it only in placement mode. Built with a small self-hosted three.js bundle (`assets/vendor/three-plant.min.js`), set up in
   `assets/js/hero3d.js`. Phones / data-saver get lighter models. Rendering pauses once the hero scrolls away

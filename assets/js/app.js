@@ -434,6 +434,9 @@
       requestAnimationFrame(function () {
         var y = window.scrollY || window.pageYOffset || 0;
         nav.classList.toggle('shrunk', y > 30);
+        var hero = document.querySelector('.hero');
+        var header = document.querySelector('.site-header');
+        if (hero && header) header.classList.toggle('is-hidden', y < hero.offsetHeight - 80);
         var heroBg = document.querySelector('.hero__bg');
         var heroContent = document.querySelector('.hero__content');
         if (heroBg) heroBg.style.transform = 'translate3d(0,' + (y * 0.25) + 'px,0)';

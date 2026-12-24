@@ -693,6 +693,8 @@
 
       hero.style.transform = 'translate3d(0,' + (-lift * 0.35) + 'px,0)';
       hero.style.opacity = String(1 - p);
+      var model = document.getElementById('heroModel');
+      if (model) model.classList.toggle('is-off', p >= 0.98);   // stop rendering the 3D plant once the hero is gone
       content.style.transform = 'translate3d(0,' + (-lift * 0.8) + 'px,0) scale(' + (1 + fill * Math.min(1, p * 2.5)) + ')';
       content.style.opacity = String(Math.max(0, 1 - p * 1.5));
 

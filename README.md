@@ -18,6 +18,10 @@ no dependencies.
 ## Features
 
 - **Product cards only** — the grid of clear-glass product cards. (The Honeycomb and Scatter layouts are still in `app.js` but switched off: no switcher is built.)
+- **Glass cut from a reference image** — the product card's rim, the "Add to bag" pill and the round heart button are
+  pixel-for-pixel from the reference card design, stored in `assets/glass/` (`card-frame.webp` is a 9-slice used as a CSS
+  `border-image`, `card-pill.webp` a 3-slice, `card-heart.webp` a plain background). The same frame also edges the header,
+  footer, bag and fields (`--gf` sets its corner size). `tools/make_glass_assets.py` shows how the files were produced
 - **3D feel** — a gentle sway, pointer-driven 3D tilt and a light scroll-depth parallax; each plant
   rises out of the page the first time it scrolls into view. (No shadows — flat cut-outs don't take them well.)
 - **Hover-only glass cards** — nothing is shown but the plants until you hover one; a pentagon

@@ -1,5 +1,5 @@
 /* =========================================================================
-   ARANYA ARCHIVE — Glass Storefront
+   ARANYA ARCHIVE — Storefront
    Framework-free application logic (data, catalog, wishlist, cart, checkout).
    Each page sets window.ARANYA_PAGE before loading this script.
    ========================================================================= */
@@ -139,12 +139,6 @@
      HELPERS
      --------------------------------------------------------------------- */
   function fINR(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
-  function meter(l) {
-    var s = '';
-    for (var i = 0; i < l; i++) s += '●';
-    for (var j = 0; j < 3 - l; j++) s += '○';
-    return s;
-  }
   function catLabel(c) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === c) return CATS[i][1];
     return c;
@@ -187,7 +181,7 @@
           id: r[0], name: r[1], price: r[3],
           img: 'media/products/plant-' + r[0] + '.webp',
           catLabel: catLabel(r[2]), desc: r[4],
-          lightMeter: meter(r[5]), waterMeter: meter(r[6]),
+          light: r[5], water: r[6],
           lightText: LIGHT_TEXT[r[5]], waterText: WATER_TEXT[r[6]],
           hasCare: true
         };
@@ -216,44 +210,150 @@
     });
   }
 
-  function cardHTML(it) {
+  /* Light / Water slider: where the dot sits on the track for level 1, 2, 3 */
+  var DOT_POS = [0, 0.16, 0.5, 0.84];
+  function specRow(kind, label, level, text) {
+    return '<div class="zz__spec-row zz__spec-row--' + kind + '" title="' + esc(label + ': ' + text) + '">' +
+      '<span class="zz__spec-label">' + label + '</span>' +
+      '<span class="zz__track" style="--v:' + DOT_POS[level] + '" aria-hidden="true"><i></i></span>' +
+      '<span class="zz__spec-val">' + esc(text) + '</span>' +
+    '</div>';
+  }
+
+  var HEART = '<svg width="16" height="16" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>';
+
+  /* Where each cut-out sits inside its 500×500 image, in thousandths:
+     [crownX, top, bottom, footX, footWidth, left, right].
+     Used to aim the hover card at the crown, ground the shadow under the base and
+     shape the hover area to the plant's silhouette. */
+  var GEOM = {
+    1:[510,70,958,505,338,118,880], 2:[473,74,952,499,510,100,904], 3:[506,40,962,498,428,154,852], 4:[494,76,956,499,350,316,684],
+    5:[502,112,944,499,474,226,774], 6:[510,104,906,420,448,56,944], 7:[501,134,928,500,428,186,814], 8:[520,104,918,500,396,204,796],
+    9:[488,76,960,500,372,118,868], 10:[493,34,974,499,298,280,736], 11:[496,78,938,499,266,356,642], 12:[458,92,936,501,310,196,820],
+    13:[519,30,974,500,288,62,934], 14:[508,42,976,498,300,202,812], 15:[472,56,958,499,674,108,906], 16:[491,22,982,499,246,220,752],
+    17:[505,58,970,499,266,288,724], 18:[500,36,952,499,318,150,818], 19:[503,98,960,500,312,138,828], 20:[507,58,964,499,258,128,868],
+    21:[556,40,964,502,256,118,894], 22:[515,50,978,499,246,100,902], 23:[476,50,970,499,282,68,926], 24:[505,52,964,507,354,96,938],
+    25:[547,40,964,499,286,242,752], 26:[526,44,976,499,314,176,794], 27:[515,26,978,499,282,172,788], 28:[525,68,962,501,330,154,798],
+    29:[510,110,916,499,458,124,880], 30:[530,76,942,498,324,174,742], 31:[561,40,962,501,306,136,852], 32:[544,86,958,499,266,202,786],
+    33:[497,68,916,491,410,180,814], 34:[473,96,944,492,424,76,944], 35:[502,70,964,499,302,126,836], 36:[558,38,978,499,230,240,762],
+    37:[499,186,898,500,472,74,926], 38:[499,128,904,499,486,80,920], 39:[499,190,896,499,450,108,892], 40:[489,92,908,499,506,148,868],
+    41:[500,152,850,500,432,116,884], 42:[406,54,952,506,264,70,928], 43:[479,28,978,498,272,158,842], 44:[456,158,912,499,370,74,924],
+    'cr1':[499,56,946,499,302,348,652], 'cr2':[499,72,928,499,510,212,788], 'cr3':[499,78,922,500,396,300,702], 'cr4':[487,48,962,499,302,304,652],
+    'cr5':[438,60,950,500,320,322,668], 'cr6':[499,88,936,499,398,300,700], 'cr7':[493,68,934,498,580,208,790], 'cr8':[499,50,952,499,590,204,796],
+    'pd1':[499,90,938,500,120,314,686], 'pd10':[499,270,886,499,558,106,894], 'pd11':[500,254,748,497,814,86,914], 'pd12':[498,0,948,499,362,318,682],
+    'pd2':[499,166,848,499,490,252,748], 'pd3':[498,24,974,498,364,316,682], 'pd4':[499,56,946,499,586,206,794], 'pd5':[499,142,914,499,302,262,738],
+    'pd6':[499,146,896,499,394,286,714], 'pd7':[499,464,726,500,836,74,926], 'pd8':[499,40,960,499,558,220,780], 'pd9':[499,58,950,500,324,336,664],
+    'sd1':[500,60,940,500,468,56,946], 'sd10':[498,36,964,499,494,36,964], 'sd11':[499,34,964,499,502,36,964], 'sd12':[499,54,948,499,470,54,946],
+    'sd13':[499,42,958,499,486,42,958], 'sd14':[500,30,968,500,500,30,970], 'sd15':[499,72,928,498,452,72,928], 'sd16':[499,50,950,499,482,50,950],
+    'sd2':[499,40,960,499,486,38,960], 'sd3':[499,40,960,499,486,40,960], 'sd4':[499,42,960,499,482,42,958], 'sd5':[499,56,944,499,474,56,944],
+    'sd6':[500,28,968,498,496,30,970], 'sd7':[499,84,916,499,446,84,916], 'sd8':[499,60,936,500,464,62,938], 'sd9':[499,58,942,500,472,58,942],
+    'vs1':[503,240,814,503,374,46,960], 'vs10':[499,230,874,501,482,82,918], 'vs11':[498,216,898,501,434,114,884], 'vs12':[500,100,924,498,664,152,850],
+    'vs2':[499,216,872,499,442,134,862], 'vs3':[499,98,916,500,508,134,866], 'vs4':[499,152,874,499,458,152,848], 'vs5':[499,202,898,501,514,104,896],
+    'vs6':[500,132,900,499,722,116,886], 'vs7':[500,234,870,500,452,68,932], 'vs8':[499,174,916,502,448,106,894], 'vs9':[499,148,932,501,702,150,854]
+  };
+
+  /* Small deterministic "noise" so the field looks the same on every visit */
+  function frac(x) { return x - Math.floor(x); }
+
+  /* Hover area: a rough silhouette (crown, shoulders, widest point, pot) as a clip-path */
+  function hitPoly(g) {
+    var tx = g[0] / 1000, top = g[1] / 1000, bot = g[2] / 1000, fx = g[3] / 1000, fw = g[4] / 1000, l = g[5] / 1000, r = g[6] / 1000;
+    var h = bot - top, bw = r - l, cx = (l + r) / 2;
+    var pts = [
+      [tx, top], [cx + 0.30 * bw, top + 0.15 * h], [r, top + 0.40 * h], [r - 0.06 * bw, top + 0.62 * h],
+      [fx + fw / 2, top + 0.70 * h], [fx + fw / 2, bot], [fx - fw / 2, bot], [fx - fw / 2, top + 0.70 * h],
+      [l + 0.06 * bw, top + 0.62 * h], [l, top + 0.40 * h], [cx - 0.30 * bw, top + 0.15 * h]
+    ];
+    return 'polygon(' + pts.map(function (p) {
+      return (Math.max(0, Math.min(1, p[0])) * 100).toFixed(1) + '% ' + (Math.max(0, Math.min(1, p[1])) * 100).toFixed(1) + '%';
+    }).join(',') + ')';
+  }
+
+  function geomStyle(id, idx) {
+    var g = GEOM[id] || [500, 60, 960, 500, 360, 150, 850];
+    var j = frac(Math.sin(idx * 12.9898 + 4.1414) * 43758.5453);
+    return '--tx:' + (g[0] / 1000) + ';--top:' + (g[1] / 1000) + ';--bot:' + (g[2] / 1000) +
+           ';--fx:' + (g[3] / 1000) + ';--fw:' + (g[4] / 1000) + ';--j:' + j.toFixed(3) + ';--hit:' + hitPoly(g);
+  }
+
+  /* One unit: a big cut-out plant standing on white. Its details card is hidden
+     until you hover (or tap / focus) the plant, then floats right above it. */
+  function itemHTML(it, idx) {
     var isWished = !!wishlist[it.id];
     var isAdded = !!added[it.id];
-    var care = it.hasCare ? (
-      '<div class="card__care">' +
-        '<div class="card__care-col">' +
-          '<div class="card__care-label">Light</div>' +
-          '<div class="card__care-val"><span class="card__care-meter">' + it.lightMeter + '</span><span class="card__care-text">' + esc(it.lightText) + '</span></div>' +
-        '</div>' +
-        '<div class="card__care-col">' +
-          '<div class="card__care-label">Water</div>' +
-          '<div class="card__care-val"><span class="card__care-meter">' + it.waterMeter + '</span><span class="card__care-text">' + esc(it.waterText) + '</span></div>' +
-        '</div>' +
+    var spec = it.hasCare ? (
+      '<div class="zz__spec">' +
+        specRow('light', 'Light', it.light, it.lightText) +
+        specRow('water', 'Water', it.water, it.waterText) +
       '</div>'
     ) : '';
 
     return '' +
-    '<article class="card" data-id="' + esc(it.id) + '">' +
-      '<div class="card__glass">' +
-        '<div class="card__frost"></div><div class="card__edge"></div><div class="card__streak"></div><div class="card__sheen"></div>' +
-        '<div class="card__media">' +
-          '<button class="card__wish' + (isWished ? ' is-wished' : '') + '" data-wish="' + esc(it.id) + '" aria-label="Save to wishlist" aria-pressed="' + isWished + '">' +
-            '<svg width="17" height="17" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>' +
-          '</button>' +
-          '<div class="card__plant"><img src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div>' +
-        '</div>' +
-        '<div class="card__body">' +
-          '<div class="card__row">' +
-            '<span class="card__cat">' + esc(it.catLabel) + '</span>' +
-            '<span class="card__price">' + fINR(it.price) + '</span>' +
+    '<article class="zz" data-id="' + esc(it.id) + '" style="' + geomStyle(it.id, idx) + '">' +
+      '<div class="zz__plant">' +
+        '<button class="zz__toggle" type="button" aria-expanded="false" aria-label="' + esc(it.name) + ', show details"></button>' +
+        '<span class="zz__ground" aria-hidden="true"></span>' +
+        '<div class="zz__sway"><img src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div>' +
+        '<div class="zz__pop" role="group" aria-label="' + esc(it.name) + '">' +
+          '<span class="zz__pop-shadow" aria-hidden="true"></span>' +
+          '<div class="zz__card">' +
+            '<div class="zz__head">' +
+              '<h3 class="zz__name">' + esc(it.name) + '</h3>' +
+              '<button class="zz__wish' + (isWished ? ' is-wished' : '') + '" data-wish="' + esc(it.id) + '" aria-label="Save to wishlist" aria-pressed="' + isWished + '">' + HEART + '</button>' +
+            '</div>' +
+            '<p class="zz__desc">' + esc(it.desc) + '</p>' +
+            spec +
+            '<div class="zz__foot">' +
+              '<span class="zz__cat">' + esc(it.catLabel) + '</span>' +
+              '<span class="zz__price">' + fINR(it.price) + '</span>' +
+            '</div>' +
+            '<button class="zz__add' + (isAdded ? ' is-added' : '') + '" data-add="' + esc(it.id) + '">' + (isAdded ? 'Added to bag ✓' : 'Add to bag') + '</button>' +
           '</div>' +
-          '<h3 class="card__name">' + esc(it.name) + '</h3>' +
-          '<p class="card__desc">' + esc(it.desc) + '</p>' +
-          care +
-          '<button class="card__add' + (isAdded ? ' is-added' : '') + '" data-add="' + esc(it.id) + '">' + (isAdded ? 'Added to bag ✓' : 'Add to bag') + '</button>' +
+          '<span class="zz__pop-rim" aria-hidden="true"></span>' +
         '</div>' +
       '</div>' +
     '</article>';
+  }
+
+  /* Layout: plants stand in diagonal chains of `m` (like a staircase going down
+     and across), then the chain turns back the other way — a zig-zag. At each turn
+     the next plant sits just below the last, overlapping it a little (later ones
+     in front). Everything is sized from the field's width, so plants stay big. */
+  var fieldUnits = [];
+  function layoutField() {
+    if (!gridEl) return;
+    var units = fieldUnits = Array.prototype.slice.call(gridEl.querySelectorAll('.zz'));
+    var n = units.length;
+    if (!n) { gridEl.style.height = ''; return; }
+    var W = gridEl.clientWidth || 320;
+    var m, pf;
+    if (W >= 900) { m = 5; pf = 0.294; }
+    else if (W >= 600) { m = 4; pf = 0.34; }
+    else { m = 2; pf = 0.62; }
+    var P = Math.round(Math.min(W * pf, 400));            // plant box (big)
+    var dx = (W - P) / (m - 1);                          // across the chain
+    var dy = P * 0.38, turn = P * 0.28;                  // down the chain, extra drop at each turn
+    var y = 0, bottom = 0;
+    for (var i = 0; i < n; i++) {
+      var u = units[i], k = i % m;
+      var col = Math.floor(i / m) % 2 === 0 ? k : m - 1 - k;
+      var jx = (frac(Math.sin(i * 91.7 + 3.3) * 4375.85) - 0.5) * P * 0.10;
+      var jy = (frac(Math.sin(i * 47.3 + 8.1) * 9821.17) - 0.5) * P * 0.08;
+      var x = Math.max(0, Math.min(W - P, col * dx + jx));
+      var top = Math.max(0, y + jy);
+      // Even out how big things look: a wide bowl fills its whole image, a slim bottle only
+      // a sliver, so scale each box by its visible width (kept within a sensible range).
+      var g = GEOM[u.getAttribute('data-id')], bw = g ? (g[6] - g[5]) / 1000 : 0.7;
+      var Ps = Math.round(P * Math.max(0.74, Math.min(1.1, 0.70 / Math.max(bw, 0.3))));
+      u.style.left = (x + (P - Ps) / 2).toFixed(1) + 'px';
+      u.style.top = (top + (P - Ps) / 2).toFixed(1) + 'px';
+      u.style.width = u.style.height = Ps + 'px';
+      u._y = top + (P - Ps) / 2; u._p = Ps;
+      u._d = 0.5 + frac(Math.sin(i * 78.233 + 1.7) * 12345.678);   // depth: how much it drifts against the scroll
+      bottom = Math.max(bottom, top + P);
+      y += dy + (k === m - 1 ? turn : 0);
+    }
+    gridEl.style.height = Math.ceil(bottom + 40) + 'px';
   }
 
   function renderGrid() {
@@ -264,31 +364,158 @@
       countEl.textContent = list.length + ' ' + unit;
     }
     if (!list.length) {
-      gridEl.innerHTML = '<div class="grid__empty">No matches in the archive. Try another search.</div>';
-    } else {
-      gridEl.innerHTML = list.map(cardHTML).join('');
-      attachParallax();
+      gridEl.innerHTML = '<div class="zigzag__empty">No matches in the archive. Try another search.</div>';
+      gridEl.style.height = '';
+      fieldUnits = [];
+      return;
     }
-    // restart entrance animation
-    gridEl.style.animation = 'none';
-    void gridEl.offsetWidth;
-    gridEl.style.animation = '';
+    gridEl.innerHTML = list.map(itemHTML).join('');
+    layoutField();
+    observeReveal();
+    queueDepth();
   }
 
-  /* Pointer parallax on plant image */
-  function attachParallax() {
-    var cards = gridEl.querySelectorAll('.card');
-    for (var i = 0; i < cards.length; i++) {
-      (function (card) {
-        var plant = card.querySelector('.card__plant');
-        card.addEventListener('mousemove', function (e) {
-          var r = card.getBoundingClientRect();
-          var dx = (e.clientX - r.left) / r.width - 0.5;
-          var dy = (e.clientY - r.top) / r.height - 0.5;
-          if (plant) plant.style.transform = 'translate(' + (dx * 16) + 'px,' + (dy * 12 - 6) + 'px) scale(1.06)';
-        });
-        card.addEventListener('mouseleave', function () { if (plant) plant.style.transform = ''; });
-      })(cards[i]);
+  /* Entrance: the first time a plant scrolls into view it rises out of the page.
+     Without IntersectionObserver, show everything at once. */
+  var revealIO = null;
+  function observeReveal() {
+    var i, units = gridEl.querySelectorAll('.zz');
+    if (revealIO) { revealIO.disconnect(); revealIO = null; }
+    if (!('IntersectionObserver' in window)) {
+      for (i = 0; i < units.length; i++) units[i].classList.add('is-in');
+      return;
+    }
+    revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('is-in');
+        revealIO.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.12 });
+    for (i = 0; i < units.length; i++) revealIO.observe(units[i]);
+  }
+
+  /* 3D depth: while scrolling, each plant drifts a little against the page at its
+     own rate, so the field has parallax depth. Skipped for reduced motion. */
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var depthTick = false;
+  function updateDepth() {
+    depthTick = false;
+    if (reduceMotion || !gridEl || !fieldUnits.length) return;
+    var vh = window.innerHeight, gTop = gridEl.getBoundingClientRect().top;
+    for (var i = 0; i < fieldUnits.length; i++) {
+      var u = fieldUnits[i], p = u._p || 300, y = gTop + (u._y || 0);
+      if (y > vh + 400 || y + p < -400) continue;
+      var c = y + p / 2 - vh / 2;                                   // distance from the middle of the screen
+      var off = Math.max(-34, Math.min(34, c * ((u._d || 1) - 1) * 0.12));
+      u.style.transform = 'translate3d(0,' + off.toFixed(1) + 'px,0)';
+    }
+  }
+  function queueDepth() { if (!depthTick) { depthTick = true; requestAnimationFrame(updateDepth); } }
+
+  /* Hover card placement: keep it on screen (the pointer keeps aiming at the
+     crown), and flip it under the plant if there is no room above. */
+  function placePop(unit) {
+    var pop = unit.querySelector('.zz__pop'), plant = unit.querySelector('.zz__plant');
+    if (!pop || !plant) return;
+    var cs = getComputedStyle(unit);
+    var tx = parseFloat(cs.getPropertyValue('--tx')) || 0.5;
+    var top = parseFloat(cs.getPropertyValue('--top')) || 0.05;
+    var bot = parseFloat(cs.getPropertyValue('--bot')) || 0.95;
+    var r = plant.getBoundingClientRect();
+    var cardW = pop.offsetWidth, cardH = pop.offsetHeight, margin = 10;
+    var left = r.left + tx * r.width - cardW / 2;
+    var clamped = Math.max(margin, Math.min(left, window.innerWidth - cardW - margin));
+    pop.style.setProperty('--shift', (clamped - left).toFixed(1) + 'px');
+    // Vertical: the card sits right above the crown. If that would run under the fixed nav,
+    // slide it down over the plant's upper part (it is glass, so the plant shows through);
+    // only if that means covering more than half the plant, put it under the plant instead.
+    var navBottom = 84;
+    var crownY = r.top + top * r.height, baseY = r.top + bot * r.height;
+    var needDown = Math.max(0, navBottom - (crownY - cardH - 2));
+    var flip = needDown > 0.5 * (baseY - crownY) && (window.innerHeight - baseY) > (crownY - navBottom);
+    pop.classList.toggle('is-below', flip);
+    pop.style.setProperty('--dy', (flip ? 0 : needDown).toFixed(1) + 'px');
+  }
+
+  function hoverCapable() { return !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); }
+  function closeOpen(except) {
+    if (!gridEl) return;
+    var open = gridEl.querySelectorAll('.zz.is-open');
+    for (var i = 0; i < open.length; i++) {
+      if (open[i] === except) continue;
+      open[i].classList.remove('is-open');
+      var b = open[i].querySelector('.zz__toggle');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+  }
+  function toggleOpen(unit) {
+    var willOpen = !unit.classList.contains('is-open');
+    closeOpen(unit);
+    unit.classList.toggle('is-open', willOpen);
+    var b = unit.querySelector('.zz__toggle');
+    if (b) b.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (willOpen) placePop(unit);
+  }
+
+  /* Pointer behaviour on the field: aim the card, tilt the plant in 3D toward the pointer */
+  function initField() {
+    if (!gridEl) return;
+    var hoverUnit = null;
+    gridEl.addEventListener('mouseover', function (e) {
+      var unit = e.target.closest ? e.target.closest('.zz') : null;
+      if (!unit || unit === hoverUnit) return;
+      hoverUnit = unit;
+      placePop(unit);
+    });
+    gridEl.addEventListener('mouseleave', function () { hoverUnit = null; });
+    gridEl.addEventListener('focusin', function (e) {
+      var unit = e.target.closest ? e.target.closest('.zz') : null;
+      if (unit) placePop(unit);
+    });
+    gridEl.addEventListener('mousemove', function (e) {
+      if (reduceMotion) return;
+      var t = e.target;
+      if (!t || !t.classList || !t.classList.contains('zz__toggle')) return;
+      var img = t.parentNode.querySelector('.zz__sway img');
+      if (!img) return;
+      var r = t.getBoundingClientRect();
+      var dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5;
+      img.style.transform = 'perspective(800px) rotateY(' + (dx * 18).toFixed(2) + 'deg) rotateX(' + (-dy * 12).toFixed(2) + 'deg) translateY(-8px) scale(1.04)';
+    });
+    gridEl.addEventListener('mouseout', function (e) {
+      var t = e.target;
+      if (!t || !t.classList || !t.classList.contains('zz__toggle')) return;
+      if (e.relatedTarget && t.contains(e.relatedTarget)) return;
+      var img = t.parentNode.querySelector('.zz__sway img');
+      if (img) img.style.transform = '';
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOpen(); });
+    window.addEventListener('scroll', queueDepth, { passive: true });
+    var layoutTimer;
+    window.addEventListener('resize', function () {
+      clearTimeout(layoutTimer);
+      layoutTimer = setTimeout(function () { layoutField(); queueDepth(); }, 100);
+    });
+  }
+
+  /* Update a single unit's heart / Add button in place (no full re-render, so the
+     page doesn't flash or jump when you tap them). */
+  function syncItem(id) {
+    var sid = String(id), i, els, on;
+    els = document.querySelectorAll('[data-wish]');
+    on = !!wishlist[sid];
+    for (i = 0; i < els.length; i++) {
+      if (els[i].getAttribute('data-wish') !== sid) continue;
+      els[i].classList.toggle('is-wished', on);
+      els[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    els = document.querySelectorAll('[data-add]');
+    on = !!added[sid];
+    for (i = 0; i < els.length; i++) {
+      if (els[i].getAttribute('data-add') !== sid) continue;
+      els[i].classList.toggle('is-added', on);
+      els[i].textContent = on ? 'Added to bag ✓' : 'Add to bag';
     }
   }
 
@@ -324,8 +551,8 @@
     bagOpen = true;
     added[id] = true;
     if (addedTimers[id]) clearTimeout(addedTimers[id]);
-    addedTimers[id] = setTimeout(function () { delete added[id]; renderGrid(); }, 1600);
-    renderGrid();
+    addedTimers[id] = setTimeout(function () { delete added[id]; syncItem(id); }, 1600);
+    syncItem(id);
     renderBag();
   }
   function incItem(id) { if (bag[id]) { bag[id].qty += 1; saveJSON(LS_BAG, bag); renderBag(); } }
@@ -482,10 +709,20 @@
      --------------------------------------------------------------------- */
   function initDelegation() {
     document.addEventListener('click', function (e) {
+      // a plant: taps and the keyboard open its card (a mouse click on a hover device does nothing extra)
+      var tog = e.target.closest ? e.target.closest('.zz__toggle') : null;
+      if (tog) {
+        var tu = tog.closest('.zz');
+        if (tu && !(e.detail > 0 && hoverCapable())) toggleOpen(tu);
+        return;
+      }
+      // a click anywhere outside the plants closes a card that was opened by tap / keyboard
+      if (!(e.target.closest && e.target.closest('.zz'))) closeOpen();
+
       var t = e.target.closest ? e.target.closest('[data-add],[data-wish],[data-cat],[data-bag-toggle],[data-inc],[data-dec],[data-remove],[data-clear],[data-confirm]') : null;
       if (!t) return;
       if (t.hasAttribute('data-add')) addToCart(t.getAttribute('data-add'));
-      else if (t.hasAttribute('data-wish')) { toggleWishlist(t.getAttribute('data-wish')); renderGrid(); }
+      else if (t.hasAttribute('data-wish')) { var wid = t.getAttribute('data-wish'); toggleWishlist(wid); syncItem(wid); }
       else if (t.hasAttribute('data-cat')) { activeCategory = t.getAttribute('data-cat'); renderChips(); renderGrid(); }
       else if (t.hasAttribute('data-bag-toggle')) toggleBag();
       else if (t.hasAttribute('data-inc')) incItem(t.getAttribute('data-inc'));
@@ -523,11 +760,16 @@
     bagWrap = document.getElementById('bag');
 
     if (searchInput) {
-      searchInput.addEventListener('input', function () { searchTerm = searchInput.value.trim(); renderGrid(); });
+      var searchTimer;
+      searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { searchTerm = searchInput.value.trim(); renderGrid(); }, 140);
+      });
     }
 
     renderChips();
     renderGrid();
+    initField();
     renderBag();
     initNav();
     initHeroParallax();

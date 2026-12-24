@@ -162,9 +162,9 @@ button { font-family: inherit; }
   fill: var(--cream); font-family: var(--font-sans); font-size: 133.5px; font-weight: 800; letter-spacing: 0;
 }
 .hero__tagline {
-  margin: clamp(6px, 1.2vw, 18px) auto 0; max-width: 768px; font-family: var(--font-mono);
-  font-size: 16px; line-height: 26px; font-weight: 400;
-  color: #eef1e6; text-wrap: balance;
+  margin: -.4vw auto 0; max-width: none; font-family: var(--font-mono);
+  font-size: min(16px, calc((100vw - 56px) / 54)); line-height: 26px; font-weight: 400;
+  color: #eef1e6; white-space: nowrap;
   text-shadow: 0 1px 16px rgba(0,0,0,.5);
 }
 .hero__cta-row { margin-top: 32px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -488,7 +488,7 @@ button { font-family: inherit; }
   .controls__chips { flex: 0 0 auto; }
   .controls__search { flex: 0 0 auto; align-self: auto; }
   .hero__title { white-space: normal; }
-  .hero__tagline { white-space: normal; max-width: 34ch; }
+  .hero__tagline { white-space: normal; max-width: 34ch; font-size: 16px; text-wrap: balance; }
 }
 @media (max-width: 540px) {
   .catalog__headline { line-height: 1.3; }

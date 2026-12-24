@@ -161,7 +161,7 @@ button { font-family: inherit; }
   fill: var(--cream); font-family: var(--font-sans); font-size: 152.7px; font-weight: 600; letter-spacing: -.045em;
 }
 .hero__tagline {
-  margin: -.55vw auto 0; max-width: none; font-size: clamp(15px, 2.1vw, 44px); line-height: 1.15;
+  margin: -1.5vw auto 0; max-width: none; font-size: clamp(15px, 2.1vw, 44px); line-height: 1.15;
   color: #eef1e6; white-space: nowrap; text-wrap: balance;
   text-shadow: 0 1px 16px rgba(0,0,0,.5); font-weight: 500;
 }

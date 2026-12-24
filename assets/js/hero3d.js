@@ -32,10 +32,11 @@ import {
      y     height of its centre above the bottom edge, in page widths (the name sits at the bottom)
      size  height of the plant's box, in page widths
      yaw   resting turn in degrees
+     pitch camera angle above the plant, in degrees (0 = straight on, more = looking down on the soil)
      Sizes are tied to the page WIDTH, like the name, so plant and name keep their relationship. */
   var PLACEMENT = {
-    desktop: { x: 0.668, y: 0.26, size: 0.49, yaw: 25 },
-    mobile:  { x: 0.6,   y: 0.46, size: 0.9,  yaw: 25 }
+    desktop: { x: 0.668, y: 0.26, size: 0.49, yaw: 25, pitch: 14 },
+    mobile:  { x: 0.6,   y: 0.46, size: 0.9,  yaw: 25, pitch: 14 }
   };
   var ASPECT = 1.3;                                   // plant box width / height
 
@@ -91,6 +92,10 @@ import {
     var sU = { value: Math.hypot(le[0], le[1], le[2]) };                  // the leaf mesh's node scale…
     var tU = { value: [le[12], le[13], le[14]] };                          // …and offset, to get back to model units in the shader
 
+    function aim(camera) {                          // camera on a fixed arc around the plant, looking at its middle
+      var p = cfg.pitch * Math.PI / 180, d = 3.9;
+      camera.position.set(0, d * Math.sin(p), d * Math.cos(p)); camera.lookAt(0, -0.05, 0);
+    }
     function makeLayer(canvas) {
       var renderer = new WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
       renderer.setClearColor(0x000000, 0);
@@ -101,7 +106,7 @@ import {
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       var key = new DirectionalLight(0xffffff, 1.5); key.position.set(-2, 3, 4); scene.add(key);
       var camera = new PerspectiveCamera(30, ASPECT, 0.1, 30);
-      camera.position.set(0, 0.95, 3.78); camera.lookAt(0, -0.05, 0);   // fixed, slightly raised: a little soil shows; never changes
+      aim(camera);                                    // fixed angle (cfg.pitch); only changes in placement mode
       var group = new Group(); scene.add(group);
       return { renderer: renderer, scene: scene, camera: camera, group: group };
     }
@@ -124,13 +129,9 @@ import {
         '#include <begin_vertex>',
         'vec3 op = position * uS + uT;                                       // back to the model\'s own units',
         'float sh = clamp((op.y + 0.45) / 1.4, 0.0, 1.0);                    // 0 at the soil, 1 at the top',
-        'float sw = sh * sh;                                                 // the tips move most',
-        'float ph = op.x * 3.1 + op.z * 2.3 + op.y * 1.7;                    // neighbouring leaves move out of step',
-        'vec3 sway = vec3(',
-        '  (sin(uTime * 1.35 + ph) * 0.6 + sin(uTime * 0.62 + ph * 0.5) * 0.4),',
-        '  sin(uTime * 1.7 + ph * 1.1) * 0.25,',
-        '  (cos(uTime * 1.1 + ph * 1.3) * 0.5 + sin(uTime * 0.8 + ph) * 0.2)',
-        ') * uAmp * sw;',
+        'float sw = sh * sh;                                                 // the tips move most, the base not at all',
+        'float ph = uTime * 0.9 - sh * 1.4;                                  // one slow wave (~7 s) that travels up: tips trail the base',
+        'vec3 sway = vec3(sin(ph), 0.0, 0.35 * sin(ph - 1.1)) * uAmp * sw;   // mostly side to side, a touch of depth',
         'transformed += sway / uS;                                           // (displacement is in model units)'
       ].join('\n'));
     };
@@ -152,7 +153,7 @@ import {
       layers.forEach(function (l) {
         l.renderer.setPixelRatio(dpr);
         l.renderer.setSize(Math.max(2, Math.round(boxW)), Math.max(2, Math.round(boxH)), false);
-        l.camera.aspect = ASPECT; l.camera.updateProjectionMatrix();
+        l.camera.aspect = ASPECT; aim(l.camera); l.camera.updateProjectionMatrix();
       });
       boxWpx = boxW; boxHpx = boxH;
       if (PLACE) updatePanel();
@@ -223,10 +224,10 @@ import {
     }
 
     /* ---------- placement mode (?place) ---------- */
-    var panel, readout;
+    var panel, readout, slider;
     function save() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
     function round(v, n) { var p = Math.pow(10, n); return Math.round(v * p) / p; }
-    function configText() { return '{ x: ' + round(cfg.x, 3) + ', y: ' + round(cfg.y, 3) + ', size: ' + round(cfg.size, 3) + ', yaw: ' + Math.round(cfg.yaw) + ' }'; }
+    function configText() { return '{ x: ' + round(cfg.x, 3) + ', y: ' + round(cfg.y, 3) + ', size: ' + round(cfg.size, 3) + ', yaw: ' + Math.round(cfg.yaw) + ', pitch: ' + Math.round(cfg.pitch) + ' }'; }
     function updatePanel() {
       if (!readout) return;
       readout.textContent =
@@ -234,7 +235,9 @@ import {
         'x       ' + round(cfg.x, 3).toFixed(3) + '   ' + (cfg.x * 100).toFixed(1) + '% across\n' +
         'y       ' + round(cfg.y, 3).toFixed(3) + '   up from the bottom, in widths\n' +
         'size    ' + round(cfg.size, 3).toFixed(3) + '   box height, in widths\n' +
-        'yaw     ' + Math.round(cfg.yaw) + '°\n\n' + layoutKey + ': ' + configText();
+        'yaw     ' + Math.round(cfg.yaw) + '°\n' +
+        'angle   ' + Math.round(cfg.pitch) + '°   camera height (0 = straight on)\n\n' + layoutKey + ': ' + configText();
+      if (slider && +slider.value !== Math.round(cfg.pitch)) slider.value = Math.round(cfg.pitch);
     }
     if (PLACE) {
       hero.classList.add('is-placing');
@@ -242,12 +245,16 @@ import {
       panel.className = 'place-panel';
       panel.innerHTML =
         '<strong>PLANT PLACEMENT</strong>' +
-        '<span class="place-help">Drag the plant to move it · scroll or + / − to resize · [ ] to turn · arrows to nudge (Shift = bigger steps) · H hides this panel. ' +
+        '<span class="place-help">Drag the plant to move it · scroll or + / − to resize · [ ] to turn · W / S or the slider to change the camera angle · arrows to nudge (Shift = bigger steps) · H hides this panel. ' +
         'When it looks right, take a screenshot (or press Copy) and send it to me.</span>' +
+        '<label class="place-angle">Angle <input type="range" min="-5" max="60" step="1"> <span>W / S</span></label>' +
         '<pre class="place-read"></pre>' +
         '<span class="place-btns"><button type="button" data-a="copy">Copy values</button><button type="button" data-a="reset">Reset</button><button type="button" data-a="hide">Hide panel</button></span>';
       document.body.appendChild(panel);
       readout = panel.querySelector('.place-read');
+      slider = panel.querySelector('input[type=range]');
+      slider.value = Math.round(cfg.pitch);
+      slider.addEventListener('input', function () { cfg.pitch = +slider.value; layout(); save(); });
       panel.addEventListener('click', function (e) {
         var a = e.target.getAttribute && e.target.getAttribute('data-a');
         if (a === 'copy') { var t = layoutKey + ': ' + configText(); if (navigator.clipboard) navigator.clipboard.writeText(t); e.target.textContent = 'Copied ✓'; setTimeout(function () { e.target.textContent = 'Copy values'; }, 1400); }
@@ -264,6 +271,7 @@ import {
         else if (k === 'ArrowUp') cfg.y += step; else if (k === 'ArrowDown') cfg.y -= step;
         else if (k === '+' || k === '=') cfg.size *= 1.02; else if (k === '-' || k === '_') cfg.size /= 1.02;
         else if (k === '[') cfg.yaw -= 5; else if (k === ']') cfg.yaw += 5;
+        else if (k === 'w' || k === 'W') cfg.pitch = Math.min(60, cfg.pitch + (big ? 5 : 1)); else if (k === 's' || k === 'S') cfg.pitch = Math.max(-5, cfg.pitch - (big ? 5 : 1));
         else if (k === 'h' || k === 'H') panel.classList.toggle('is-hidden');
         else used = false;
         if (used) { e.preventDefault(); layout(); save(); }

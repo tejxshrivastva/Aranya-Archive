@@ -32,12 +32,12 @@ no dependencies.
   and soft shadow — used for the cards, buttons and the bag (`--glass-fill` in `styles.css`)
 - **3D hero plant** (home page) — a potted monstera stands at the right of the big "Aranya Archive" name, left side
   empty. It is split into two layers: the **pot** is drawn behind the name and the **leaves** in front of it, so the
-  leaves overlap the letters. It doesn't turn by itself; the leaves sway a little. **Drag it** and it spins on its
+  leaves overlap the letters. It doesn't turn by itself; the leaves sway gently (one slow wave that travels up the plant). **Drag it** and it spins on its
   vertical axis and is pulled sideways with your hand, then springs back. Fixed camera, slightly raised so a little
   soil shows. Built with a small self-hosted three.js bundle (`assets/vendor/three-plant.min.js`), set up in
   `assets/js/hero3d.js`. Phones / data-saver get lighter models. Rendering pauses once the hero scrolls away
 - **Placement mode** — open the home page with `?place` (e.g. `index.html?place`): drag the plant to move it, scroll or
-  `+` / `−` to resize, `[` `]` to turn, arrow keys to nudge. A panel shows the exact numbers (`x`, `y`, `size`, `yaw`);
+  `+` / `−` to resize, `[` `]` to turn, `W` / `S` (or the slider) for the camera angle, arrow keys to nudge. A panel shows the exact numbers (`x`, `y`, `size`, `yaw`, `pitch`);
   paste or screenshot them and put them in `PLACEMENT` at the top of `hero3d.js`
 - **Category filter + search** (home page)
 - **Wishlist hearts** — persist across pages via `localStorage`

@@ -162,6 +162,9 @@ button { font-family: inherit; }
 .place-panel.is-hidden { display: none; }
 .place-panel strong { font-size: 14px; letter-spacing: .04em; }
 .place-help { color: #444; font-size: 12px; }
+.place-angle { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+.place-angle input { flex: 1; }
+.place-angle span { color: #666; font-weight: 400; }
 .place-read { margin: 0; padding: 10px 12px; border-radius: 8px; background: #111; color: #fff; font: 12.5px/1.55 var(--font-mono); white-space: pre-wrap; }
 .place-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .place-btns button { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(0,0,0,.25); background: #fff; cursor: pointer; font: 600 12px var(--font-sans); }

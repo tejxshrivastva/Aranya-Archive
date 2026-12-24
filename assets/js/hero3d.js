@@ -88,7 +88,7 @@ import {
       return m;
     }
     var dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
-    var timeU = { value: 0 }, ampU = { value: reduced ? 0 : 0.03 };
+    var timeU = { value: 0 }, ampU = { value: 0 };
     var le = leafPart.matrix.elements;
     var sU = { value: Math.hypot(le[0], le[1], le[2]) };                  // the leaf mesh's node scale…
     var tU = { value: [le[12], le[13], le[14]] };                          // …and offset, to get back to model units in the shader

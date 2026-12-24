@@ -743,19 +743,19 @@ button { font-family: inherit; }
 
 /* ---- the product card ---- */
 .card__glass {
-  border-radius: 32px; border: 1.5px solid rgba(146,159,177,.9);
-  background: linear-gradient(180deg, #fdfdfe 0%, #fdfdfe 60%, #f6f9fc 100%);
+  border-radius: 32px; border: 1.5px solid; border-color: rgb(150,163,180) rgb(206,214,224) rgb(153,168,183) rgb(206,214,224);
+  background: #fefefe;
   box-shadow:
-    0 22px 40px -24px rgba(24,40,66,.28), 0 4px 10px -6px rgba(24,40,66,.12),
-    inset 0 0 0 4px rgba(255,255,255,.92),
-    inset 0 0 12px 6px rgba(180,201,221,.9),
-    inset 0 16px 18px -6px rgba(200,217,233,.9),
-    inset 0 -11px 14px -7px rgba(192,209,226,.75);
+    0 22px 40px -24px rgba(24,40,66,.26), 0 4px 10px -6px rgba(24,40,66,.1),
+    inset 0 0 0 3px #eff3f8,
+    inset 0 0 6px 11px rgba(226,233,241,.96),
+    inset 0 15px 14px -6px rgba(222,231,241,.95),
+    inset 0 -7px 10px -6px rgba(222,231,241,.85);
 }
 .card__edge { display: none; }
 .card__frost {
   display: block; position: absolute; inset: 4px; z-index: 1; pointer-events: none; border-radius: 28px; background: none;
-  border: 1px solid rgba(172,184,198,.85);
+  border: 1px solid rgba(178,192,207,.9);
 }
 .card__streak {
   display: block; position: absolute; z-index: 1; pointer-events: none; top: 17px; left: 17px; right: 17px; width: auto; height: 40px;

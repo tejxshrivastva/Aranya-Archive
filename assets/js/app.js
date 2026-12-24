@@ -437,18 +437,44 @@
         var hero = document.querySelector('.hero');
         var header = document.querySelector('.site-header');
         if (hero && header) header.classList.toggle('is-hidden', y < hero.offsetHeight - 80);
-        var heroBg = document.querySelector('.hero__bg');
-        var heroContent = document.querySelector('.hero__content');
-        if (heroBg) heroBg.style.transform = 'translate3d(0,' + (y * 0.25) + 'px,0)';
-        if (heroContent) {
-          heroContent.style.transform = 'translate3d(0,' + (y * 0.1) + 'px,0)';
-          heroContent.style.opacity = String(Math.max(0, 1 - y / 560));
-        }
         ticking = false;
       });
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+  }
+
+  /* Hero exit parallax: the black section lingers and fades while the next one
+     slides over it; the text rises faster, grows into its side padding, fades. */
+  function initHeroParallax() {
+    var hero = document.querySelector('.hero');
+    var content = hero && hero.querySelector('.hero__content');
+    if (!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var eased = window.scrollY, running = false;
+
+    function frame() {
+      var y = window.scrollY;
+      eased += (y - eased) * 0.14;
+      if (Math.abs(y - eased) < 0.5) eased = y;
+
+      var h = hero.offsetHeight;
+      var p = Math.min(1, Math.max(0, eased / h));
+      var lift = Math.min(p * h, Math.max(0, y) * 2);
+      var fill = hero.clientWidth / content.offsetWidth - 1;
+
+      hero.style.transform = 'translate3d(0,' + (-lift * 0.35) + 'px,0)';
+      hero.style.opacity = String(1 - p);
+      content.style.transform = 'translate3d(0,' + (-lift * 0.8) + 'px,0) scale(' + (1 + fill * Math.min(1, p * 2.5)) + ')';
+      content.style.opacity = String(Math.max(0, 1 - p * 1.5));
+
+      if (eased !== y) requestAnimationFrame(frame); else running = false;
+    }
+    function start() {
+      if (!running) { running = true; requestAnimationFrame(frame); }
+    }
+    window.addEventListener('scroll', start, { passive: true });
+    window.addEventListener('resize', start);
+    start();
   }
 
   /* ---------------------------------------------------------------------
@@ -504,6 +530,7 @@
     renderGrid();
     renderBag();
     initNav();
+    initHeroParallax();
     initDelegation();
     initConsultForm();
   }

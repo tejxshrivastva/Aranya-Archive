@@ -17,14 +17,15 @@ no dependencies.
 
 ## Features
 
-- **Three views**, switched with the **Shelf · Spiral · Scatter** control above the plants (your choice is remembered):
-  **Shelf** (default) — rows of round oak trays on a bent-wood ribbon that dips between the trays and loops round both
-  ends, each plant standing on its tray; **Spiral** — towers with a ribbon winding up round platforms, plants alternating
-  left / right; **Scatter** — the staggered zig-zag of loose plants. The wood is drawn in SVG (`assets/oak.webp` is the grain
-  texture) behind the plants by `layoutShelf()` / `layoutSpiral()` in `assets/js/app.js`
-- **Rows / columns follow the section** — Shelf uses 5 columns for a big section (Botanicals, 44 items → 5 × 9), 4 for
-  Seeds / Vessels / Pedestals / Care (4 × 4, 4 × 3, 4 × 3, 4 × 2), 3 on tablets and 2 on phones; a short last row is centred.
-  Spiral uses 4 / 3 / 2 towers by size. Search and filters re-flow it live
+- **Two views**, switched with the **Honeycomb · Scatter** control above the plants (your choice is remembered):
+  **Honeycomb** (default) — a wall of hexagonal oak cells like a honeycomb shelf, one big plant standing on the floor of each
+  cell; **Scatter** — the staggered zig-zag of loose plants. The wood is drawn in SVG behind the plants (`honeyCell()` in
+  `assets/js/app.js`: oak-grain frame, lit floor, darker ceiling and walls, a soft shadow on the wall; `assets/oak.webp`
+  is the generated grain texture)
+- **Spacious by design** — Honeycomb uses **3 columns** on desktop (2 for a very short list), **2 on tablets, 1 on phones**, so
+  cells and plants stay large (cell radius up to 300 px; plants are sized to the cell's opening and never taller than it).
+  Neighbouring columns are offset by half a cell like a real honeycomb. Botanicals (44) → 3 × 15, Seeds (16) → 3 × 6,
+  Vessels / Pedestals (12) → 3 × 4, Care (8) → 3 × 3. Search and filters re-flow it live
 - **3D feel** — a gentle sway, pointer-driven 3D tilt and a light scroll-depth parallax; each plant
   rises out of the page the first time it scrolls into view. (No shadows — flat cut-outs don't take them well.)
 - **Hover-only glass cards** — nothing is shown but the plants until you hover one; a pentagon

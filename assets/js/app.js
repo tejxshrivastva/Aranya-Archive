@@ -913,6 +913,36 @@
     start();
   }
 
+  /* Hero -> catalog snap: a small scroll down from the hero carries you straight to the catalog
+     (and a small scroll back up returns to the hero), so you never rest on the half-faded hero. */
+  function initHeroSnap() {
+    var hero = document.querySelector('.hero'), cat = document.getElementById('catalog');
+    if (!hero || !cat) return;
+    var last = window.scrollY, snapping = false, timer = 0;
+    var behavior = reduceMotion ? 'auto' : 'smooth';
+    function go(top) {
+      snapping = true;
+      window.scrollTo({ top: top, behavior: behavior });
+      clearTimeout(timer);
+      var prev = -1;
+      (function settle() {                                       // stay locked until the scroll has come to rest
+        timer = setTimeout(function () {
+          var now = window.scrollY;
+          if (Math.abs(now - prev) > 1) { prev = now; settle(); }
+          else { snapping = false; last = now; }
+        }, 140);
+      })();
+    }
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY, dir = y - last;
+      if (snapping) { last = y; return; }
+      var end = cat.getBoundingClientRect().top + y;           // where the catalog starts
+      if (dir > 0 && y > 4 && y < end - 8) go(end);             // moving down inside the hero -> catalog
+      else if (dir < 0 && y > 4 && y < end - 8) go(0);          // moving up inside the hero -> top
+      last = y;
+    }, { passive: true });
+  }
+
   /* ---------------------------------------------------------------------
      EVENT DELEGATION
      --------------------------------------------------------------------- */
@@ -983,6 +1013,7 @@
     renderBag();
     initNav();
     initHeroParallax();
+    initHeroSnap();
     initDelegation();
     initConsultForm();
   }

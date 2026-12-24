@@ -582,9 +582,8 @@ button { font-family: inherit; }
   color: #22301c; border-color: rgba(255,255,255,.6);
 }
 
-/* ---- the original product cards ("Cards" view) sit on the original sage canvas ---- */
-:root { --sage: #cad4ce; --radius-card: 28px; --olive-deep: #9aad82; --petal: #e8749b; --ink-mute: #5c6353; }
-body.view-cards, body.view-cards .catalog, body.view-cards .footer { background: var(--sage); }
+/* ---- the original product cards ("Cards" view); the page stays plain white ---- */
+:root { --sage: #ffffff; --radius-card: 28px; --olive-deep: #9aad82; --petal: #e8749b; --ink-mute: #5c6353; }
 .grid { max-width: 1360px; margin-left: auto; margin-right: auto; }
 @media (max-width: 820px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .grid { grid-template-columns: minmax(0, 1fr); } }

@@ -30,11 +30,15 @@ no dependencies.
   it fits, otherwise underneath, otherwise slid over the plant
 - **Liquid-glass material** — translucent, blurred, glossy, with specular highlights, inner glow
   and soft shadow — used for the cards, buttons and the bag (`--glass-fill` in `styles.css`)
-- **3D hero plant** (home page) — a potted monstera (`assets/models/monstera.glb`) stands right behind the
-  big "Aranya Archive" name, centre-to-right with the left side empty, slowly turning (drag to turn it).
-  Rendered by Google's `<model-viewer>`, self-hosted in `assets/vendor/` (no CDN); set up in
-  `assets/js/hero3d.js`. The render pauses once the hero scrolls away. Phones / data-saver get the lighter
-  `monstera-lite.glb`
+- **3D hero plant** (home page) — a potted monstera stands at the right of the big "Aranya Archive" name, left side
+  empty. It is split into two layers: the **pot** is drawn behind the name and the **leaves** in front of it, so the
+  leaves overlap the letters. It doesn't turn by itself; the leaves sway a little. **Drag it** and it spins on its
+  vertical axis and is pulled sideways with your hand, then springs back. Fixed camera, slightly raised so a little
+  soil shows. Built with a small self-hosted three.js bundle (`assets/vendor/three-plant.min.js`), set up in
+  `assets/js/hero3d.js`. Phones / data-saver get lighter models. Rendering pauses once the hero scrolls away
+- **Placement mode** — open the home page with `?place` (e.g. `index.html?place`): drag the plant to move it, scroll or
+  `+` / `−` to resize, `[` `]` to turn, arrow keys to nudge. A panel shows the exact numbers (`x`, `y`, `size`, `yaw`);
+  paste or screenshot them and put them in `PLACEMENT` at the top of `hero3d.js`
 - **Category filter + search** (home page)
 - **Wishlist hearts** — persist across pages via `localStorage`
 - **Add-to-bag cart drawer** — quantity steppers, running total, persists across pages
@@ -52,8 +56,8 @@ Aranya Archive/
 │   ├── css/styles.css        # all styling + design tokens
 │   ├── js/app.js             # product data, zig-zag layout, hover cards, cart, wishlist, checkout
 │   ├── js/hero3d.js          # hero 3D plant (model-viewer)
-│   ├── models/               # monstera.glb (8.4 MB), monstera-lite.glb (5.4 MB)
-│   ├── vendor/               # model-viewer + meshopt decoder (self-hosted)
+│   ├── models/               # leaves.glb + pot.glb (+ -lite copies), plant-*.webp textures
+│   ├── vendor/               # three-plant.min.js (three.js subset, self-hosted)
 │   ├── logo-leaf.png  favicon.png  thumbnail.png
 └── media/
     ├── hero/hero.mp4         # (not used by the current hero)
@@ -91,9 +95,9 @@ country-code + number, no `+` or spaces).
 
 ## The 3D model
 
-The source GLB from Meshy was 83 MB (2M triangles, 4K textures). It was compressed with
-[glTF-Transform](https://gltf-transform.dev): redundant data removed, textures re-encoded to WebP at 2048 px
-(quality 92, normal map slightly higher), vertices quantised at high precision and meshopt-compressed, and the mesh
-simplified to 1M triangles (`monstera.glb`, 8.4 MB) or 0.5M (`monstera-lite.glb`, 5.4 MB, for phones), with texture seams
-locked. Compared side by side with the original it is visually the same at hero size, and very close even when zoomed
-in several times. Keep the original GLB out of the repo.
+The source GLB from Meshy was 83 MB (2M triangles, 4K textures). It was split by colour into the **leaves/stems** and the
+**pot/soil**, each simplified (leaves 0.95M triangles, pot 0.16M; 0.47M / 0.09M for the `-lite` phone copies, texture seams
+locked) and meshopt-compressed with high-precision quantisation (glTF-Transform). The three textures are shared, WebP at
+2048 px (`plant-color`, `plant-mr`, `plant-normal`). About 8.7 MB in total for desktop, 5.5 MB for phones. Compared side by
+side with the original it is visually the same at hero size and very close even zoomed in several times. Keep the original
+GLB out of the repo.

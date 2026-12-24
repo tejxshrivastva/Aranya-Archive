@@ -1,44 +1,278 @@
 /* Hero 3D plant (home page only).
-   A compressed glTF of a potted monstera sits behind the big "Aranya Archive" name,
-   centre-to-right, slowly turning; drag to turn it. Uses Google's <model-viewer>,
-   self-hosted in assets/vendor (no CDN). The model is meshopt-compressed with WebP
-   textures; phones / data-saver get a lighter copy. */
-import { ModelViewerElement } from '../vendor/model-viewer.min.js';
+
+   A potted monstera stands behind / in front of the big "Aranya Archive" name:
+     · the POT is drawn on a canvas BEHIND the text,
+     · the LEAVES are drawn on a second canvas ABOVE the text,
+   so the leaves overlap the letters while the pot sits behind them. Both canvases render the
+   same plant with the same camera. The pot is also rendered (invisibly, depth only) in the leaf
+   scene so leaves that are behind the pot stay hidden by it.
+
+   · It does not rotate on its own. The leaves sway a little (a vertex-shader bend, strongest at
+     the tips; the pot is still).
+   · Drag it: it spins on its vertical axis and is pulled along with your hand, then springs back.
+   · Placement mode: open the page with ?place and drag / scroll / arrow-keys to put the plant
+     exactly where you want it; the panel shows the numbers to copy or screenshot, which then get
+     written into PLACEMENT below.
+
+   Self-hosted three.js bundle (assets/vendor/three-plant.min.js); models in assets/models. */
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, MeshStandardMaterial, MeshBasicMaterial,
+  TextureLoader, PMREMGenerator, SRGBColorSpace, NeutralToneMapping, DirectionalLight, MathUtils,
+  GLTFLoader, RoomEnvironment, MeshoptDecoder
+} from '../vendor/three-plant.min.js';
 
 (function () {
-  var host = document.getElementById('heroModel');
-  if (!host) return;
+  var hero = document.querySelector('.hero');
+  var potCanvas = document.getElementById('heroPot');
+  var leafCanvas = document.getElementById('heroLeaves');
+  if (!hero || !potCanvas || !leafCanvas) return;
 
-  // the compressed files need the meshopt decoder (a tiny self-hosted script)
-  ModelViewerElement.meshoptDecoderLocation = new URL('../vendor/meshopt_decoder.js', import.meta.url).href;
+  /* ---------- where the plant stands ----------
+     x     centre of the plant, as a share of the page width (0 = left edge, 1 = right edge)
+     y     height of its centre above the bottom edge, in page widths (the name sits at the bottom)
+     size  height of the plant's box, in page widths
+     yaw   resting turn in degrees
+     Sizes are tied to the page WIDTH, like the name, so plant and name keep their relationship. */
+  var PLACEMENT = {
+    desktop: { x: 0.668, y: 0.26, size: 0.49, yaw: 25 },
+    mobile:  { x: 0.6,   y: 0.46, size: 0.9,  yaw: 25 }
+  };
+  var ASPECT = 1.3;                                   // plant box width / height
 
+  var isMobile = window.matchMedia('(max-width: 820px)').matches;
+  var layoutKey = isMobile ? 'mobile' : 'desktop';
   var conn = navigator.connection || {};
-  var lite = window.matchMedia('(max-width: 820px)').matches || conn.saveData === true;
-  var file = lite ? 'monstera-lite.glb' : 'monstera.glb';
+  var lite = isMobile || conn.saveData === true;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var PLACE = /[?&]place(=|&|$)/.test(location.search);
+  var STORE = 'aranya.plant.' + layoutKey;
 
-  var mv = document.createElement('model-viewer');
-  mv.setAttribute('src', new URL('../models/' + file, import.meta.url).href);
-  mv.setAttribute('alt', 'A potted monstera plant, slowly turning');
-  mv.setAttribute('camera-orbit', '-25deg 82deg auto');
-  mv.setAttribute('min-camera-orbit', 'auto 62deg auto');
-  mv.setAttribute('max-camera-orbit', 'auto 98deg auto');
-  mv.setAttribute('field-of-view', '28deg');
-  mv.setAttribute('camera-controls', '');
-  mv.setAttribute('disable-zoom', '');
-  mv.setAttribute('disable-pan', '');
-  mv.setAttribute('touch-action', 'pan-y');
-  mv.setAttribute('interaction-prompt', 'none');
-  mv.setAttribute('environment-image', 'neutral');
-  mv.setAttribute('exposure', '1.1');
-  mv.setAttribute('shadow-intensity', '0');
-  mv.setAttribute('loading', 'eager');
-  if (!reduced) {
-    mv.setAttribute('auto-rotate', '');
-    mv.setAttribute('auto-rotate-delay', '0');
-    mv.setAttribute('rotation-per-second', '9deg');
+  var cfg = {};
+  Object.keys(PLACEMENT[layoutKey]).forEach(function (k) { cfg[k] = PLACEMENT[layoutKey][k]; });
+  if (PLACE) {
+    try { var saved = JSON.parse(localStorage.getItem(STORE)); if (saved) Object.keys(cfg).forEach(function (k) { if (typeof saved[k] === 'number') cfg[k] = saved[k]; }); } catch (e) {}
   }
-  // fade the plant in once it has downloaded, so the page never waits on it
-  mv.addEventListener('load', function () { host.classList.add('is-ready'); });
-  host.appendChild(mv);
+
+  /* ---------- load models + textures ---------- */
+  var base = new URL('../models/', import.meta.url);
+  var sfx = lite ? '-lite' : '';
+  var gltf = new GLTFLoader();
+  gltf.setMeshoptDecoder(MeshoptDecoder);
+  var texLoader = new TextureLoader();
+  function loadGeo(name) {
+    return new Promise(function (res, rej) {
+      gltf.load(new URL(name + sfx + '.glb', base).href, function (g) {
+        // keep the file's own transform: the compressed positions are stored relative to a node scale / offset
+        g.scene.updateMatrixWorld(true);
+        var part = null; g.scene.traverse(function (o) { if (o.isMesh && !part) part = { geo: o.geometry, matrix: o.matrixWorld.clone() }; });
+        part ? res(part) : rej(new Error('no mesh in ' + name));
+      }, undefined, rej);
+    });
+  }
+  function loadTex(name, srgb) {
+    return new Promise(function (res, rej) {
+      texLoader.load(new URL(name, base).href, function (t) { t.flipY = false; if (srgb) t.colorSpace = SRGBColorSpace; res(t); }, undefined, rej);
+    });
+  }
+
+  Promise.all([loadGeo('leaves'), loadGeo('pot'), loadTex('plant-color.webp', true), loadTex('plant-mr.webp', false), loadTex('plant-normal.webp', false)])
+    .then(function (r) { start(r[0], r[1], r[2], r[3], r[4]); })
+    .catch(function (e) { console.error('Hero plant failed to load', e); });
+
+  function start(leafPart, potPart, colorTex, mrTex, normalTex) {
+    function mk(part, material) {                                 // a mesh that carries the part's transform
+      var m = new Mesh(part.geo, material);
+      m.matrixAutoUpdate = false; m.matrix.copy(part.matrix);
+      return m;
+    }
+    var dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+    var timeU = { value: 0 }, ampU = { value: reduced ? 0 : 0.03 };
+    var le = leafPart.matrix.elements;
+    var sU = { value: Math.hypot(le[0], le[1], le[2]) };                  // the leaf mesh's node scale…
+    var tU = { value: [le[12], le[13], le[14]] };                          // …and offset, to get back to model units in the shader
+
+    function makeLayer(canvas) {
+      var renderer = new WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      renderer.setClearColor(0x000000, 0);
+      renderer.toneMapping = NeutralToneMapping;
+      renderer.toneMappingExposure = 1.1;
+      var scene = new Scene();
+      var pmrem = new PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      var key = new DirectionalLight(0xffffff, 1.5); key.position.set(-2, 3, 4); scene.add(key);
+      var camera = new PerspectiveCamera(30, ASPECT, 0.1, 30);
+      camera.position.set(0, 0.95, 3.78); camera.lookAt(0, -0.05, 0);   // fixed, slightly raised: a little soil shows; never changes
+      var group = new Group(); scene.add(group);
+      return { renderer: renderer, scene: scene, camera: camera, group: group };
+    }
+    function makeMaterial() {
+      var c = colorTex.clone(), m = mrTex.clone(), n = normalTex.clone();
+      c.needsUpdate = m.needsUpdate = n.needsUpdate = true;
+      return new MeshStandardMaterial({ map: c, normalMap: n, roughnessMap: m, metalnessMap: m, roughness: 1, metalness: 1 });
+    }
+
+    // behind the text: the pot (and soil)
+    var potLayer = makeLayer(potCanvas);
+    potLayer.group.add(mk(potPart, makeMaterial()));
+
+    // above the text: the leaves + stems, swaying; the pot is added only as an invisible depth occluder
+    var leafLayer = makeLayer(leafCanvas);
+    var leafMat = makeMaterial();
+    leafMat.onBeforeCompile = function (shader) {
+      shader.uniforms.uTime = timeU; shader.uniforms.uAmp = ampU; shader.uniforms.uS = sU; shader.uniforms.uT = tU;
+      shader.vertexShader = 'uniform float uTime;\nuniform float uAmp;\nuniform float uS;\nuniform vec3 uT;\n' + shader.vertexShader.replace('#include <begin_vertex>', [
+        '#include <begin_vertex>',
+        'vec3 op = position * uS + uT;                                       // back to the model\'s own units',
+        'float sh = clamp((op.y + 0.45) / 1.4, 0.0, 1.0);                    // 0 at the soil, 1 at the top',
+        'float sw = sh * sh;                                                 // the tips move most',
+        'float ph = op.x * 3.1 + op.z * 2.3 + op.y * 1.7;                    // neighbouring leaves move out of step',
+        'vec3 sway = vec3(',
+        '  (sin(uTime * 1.35 + ph) * 0.6 + sin(uTime * 0.62 + ph * 0.5) * 0.4),',
+        '  sin(uTime * 1.7 + ph * 1.1) * 0.25,',
+        '  (cos(uTime * 1.1 + ph * 1.3) * 0.5 + sin(uTime * 0.8 + ph) * 0.2)',
+        ') * uAmp * sw;',
+        'transformed += sway / uS;                                           // (displacement is in model units)'
+      ].join('\n'));
+    };
+    leafLayer.group.add(mk(leafPart, leafMat));
+    var occluder = mk(potPart, new MeshBasicMaterial({ colorWrite: false }));
+    occluder.renderOrder = -1;
+    leafLayer.group.add(occluder);
+
+    var layers = [potLayer, leafLayer];
+
+    /* ---------- placement ---------- */
+    function layout() {
+      var W = hero.clientWidth, H = hero.clientHeight;
+      var boxH = cfg.size * W, boxW = boxH * ASPECT;
+      hero.style.setProperty('--pl', (cfg.x * W - boxW / 2).toFixed(1) + 'px');
+      hero.style.setProperty('--pt', (H - cfg.y * W - boxH / 2).toFixed(1) + 'px');
+      hero.style.setProperty('--pw', boxW.toFixed(1) + 'px');
+      hero.style.setProperty('--ph', boxH.toFixed(1) + 'px');
+      layers.forEach(function (l) {
+        l.renderer.setPixelRatio(dpr);
+        l.renderer.setSize(Math.max(2, Math.round(boxW)), Math.max(2, Math.round(boxH)), false);
+        l.camera.aspect = ASPECT; l.camera.updateProjectionMatrix();
+      });
+      boxWpx = boxW; boxHpx = boxH;
+      if (PLACE) updatePanel();
+    }
+    var boxWpx = 1, boxHpx = 1;
+
+    /* ---------- drag: spin on the vertical axis + displacement, then spring back ---------- */
+    var rad = function (d) { return d * Math.PI / 180; };
+    var S = { rot: rad(cfg.yaw), vel: 0, dx: 0, dy: 0, vx: 0, vy: 0, drag: false, home: rad(cfg.yaw), px: 0, py: 0, sx: 0, sy: 0, lastX: 0, lastT: 0, spinVel: 0, target: rad(cfg.yaw), springing: false };
+    var SPIN = 0.011;                                           // radians of turn per pixel dragged
+
+    leafCanvas.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      try { leafCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+      S.drag = true; S.springing = false; S.sx = e.clientX; S.sy = e.clientY; S.lastX = e.clientX; S.lastT = performance.now(); S.spinVel = 0;
+      S.baseRot = S.rot; S.baseDx = S.dx; S.baseDy = S.dy;
+      if (PLACE) { S.cx = cfg.x; S.cy = cfg.y; }
+      hero.classList.add('is-dragging');
+    });
+    leafCanvas.addEventListener('pointermove', function (e) {
+      if (!S.drag) return;
+      var W = hero.clientWidth;
+      if (PLACE) {                                              // placement mode: the drag moves the plant
+        cfg.x = S.cx + (e.clientX - S.sx) / W;
+        cfg.y = S.cy - (e.clientY - S.sy) / W;
+        layout(); save();
+        return;
+      }
+      var mx = e.clientX - S.sx;
+      S.rot = S.baseRot + mx * SPIN;                            // spin follows the hand…
+      S.dx = MathUtils.clamp(S.baseDx + mx * 0.4, -boxWpx * 0.4, boxWpx * 0.4);   // …and so does the plant itself, sideways only,
+      var now = performance.now(), dt = Math.max(1, now - S.lastT);
+      S.spinVel = 0.7 * S.spinVel + 0.3 * ((e.clientX - S.lastX) * SPIN / (dt / 1000));
+      S.lastX = e.clientX; S.lastT = now;
+    });
+    function release() {
+      if (!S.drag) return;
+      S.drag = false; hero.classList.remove('is-dragging');
+      if (PLACE) return;
+      S.vel = MathUtils.clamp(S.spinVel, -14, 14);              // keep the flick's momentum…
+      var turns = Math.round((S.rot - S.home) / (Math.PI * 2));
+      S.target = S.home + turns * Math.PI * 2;                  // …then settle on the nearest resting turn
+      S.springing = true;
+    }
+    leafCanvas.addEventListener('pointerup', release);
+    leafCanvas.addEventListener('pointercancel', release);
+
+    /* ---------- render loop ---------- */
+    var last = performance.now();
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (hero.classList.contains('plant-off') || document.hidden) { last = now; return; }
+      var dt = Math.min(0.033, (now - last) / 1000); last = now;
+      timeU.value += dt;
+      if (S.springing) {                                        // damped springs: a little overshoot, then rest
+        var a = -40 * (S.rot - S.target) - 6 * S.vel; S.vel += a * dt; S.rot += S.vel * dt;
+        var ax = -50 * S.dx - 8 * S.vx; S.vx += ax * dt; S.dx += S.vx * dt;
+        var ay = -50 * S.dy - 8 * S.vy; S.vy += ay * dt; S.dy += S.vy * dt;
+        if (Math.abs(S.rot - S.target) < 0.0005 && Math.abs(S.vel) < 0.004 && Math.abs(S.dx) < 0.05 && Math.abs(S.dy) < 0.05 && Math.abs(S.vx) < 0.05) {
+          S.rot = S.target; S.vel = 0; S.dx = S.dy = S.vx = S.vy = 0; S.springing = false;
+        }
+      }
+      var yaw = PLACE && !S.drag ? rad(cfg.yaw) : S.rot;
+      if (PLACE) { S.home = rad(cfg.yaw); if (!S.drag && !S.springing) S.rot = S.home; }
+      layers.forEach(function (l) { l.group.rotation.y = yaw; l.renderer.render(l.scene, l.camera); });
+      hero.style.setProperty('--dx', S.dx.toFixed(1) + 'px');
+      hero.style.setProperty('--dy', '0px');
+    }
+
+    /* ---------- placement mode (?place) ---------- */
+    var panel, readout;
+    function save() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
+    function round(v, n) { var p = Math.pow(10, n); return Math.round(v * p) / p; }
+    function configText() { return '{ x: ' + round(cfg.x, 3) + ', y: ' + round(cfg.y, 3) + ', size: ' + round(cfg.size, 3) + ', yaw: ' + Math.round(cfg.yaw) + ' }'; }
+    function updatePanel() {
+      if (!readout) return;
+      readout.textContent =
+        'layout  ' + layoutKey + '  (page ' + hero.clientWidth + ' × ' + hero.clientHeight + ')\n' +
+        'x       ' + round(cfg.x, 3).toFixed(3) + '   ' + (cfg.x * 100).toFixed(1) + '% across\n' +
+        'y       ' + round(cfg.y, 3).toFixed(3) + '   up from the bottom, in widths\n' +
+        'size    ' + round(cfg.size, 3).toFixed(3) + '   box height, in widths\n' +
+        'yaw     ' + Math.round(cfg.yaw) + '°\n\n' + layoutKey + ': ' + configText();
+    }
+    if (PLACE) {
+      hero.classList.add('is-placing');
+      panel = document.createElement('div');
+      panel.className = 'place-panel';
+      panel.innerHTML =
+        '<strong>PLANT PLACEMENT</strong>' +
+        '<span class="place-help">Drag the plant to move it · scroll or + / − to resize · [ ] to turn · arrows to nudge (Shift = bigger steps) · H hides this panel. ' +
+        'When it looks right, take a screenshot (or press Copy) and send it to me.</span>' +
+        '<pre class="place-read"></pre>' +
+        '<span class="place-btns"><button type="button" data-a="copy">Copy values</button><button type="button" data-a="reset">Reset</button><button type="button" data-a="hide">Hide panel</button></span>';
+      document.body.appendChild(panel);
+      readout = panel.querySelector('.place-read');
+      panel.addEventListener('click', function (e) {
+        var a = e.target.getAttribute && e.target.getAttribute('data-a');
+        if (a === 'copy') { var t = layoutKey + ': ' + configText(); if (navigator.clipboard) navigator.clipboard.writeText(t); e.target.textContent = 'Copied ✓'; setTimeout(function () { e.target.textContent = 'Copy values'; }, 1400); }
+        if (a === 'reset') { try { localStorage.removeItem(STORE); } catch (x) {} location.reload(); }
+        if (a === 'hide') panel.classList.add('is-hidden');
+      });
+      leafCanvas.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        cfg.size = MathUtils.clamp(cfg.size * (1 - e.deltaY * 0.0012), 0.15, 2.2); layout(); save();
+      }, { passive: false });
+      window.addEventListener('keydown', function (e) {
+        var big = e.shiftKey, step = big ? 0.01 : 0.002, k = e.key, used = true;
+        if (k === 'ArrowLeft') cfg.x -= step; else if (k === 'ArrowRight') cfg.x += step;
+        else if (k === 'ArrowUp') cfg.y += step; else if (k === 'ArrowDown') cfg.y -= step;
+        else if (k === '+' || k === '=') cfg.size *= 1.02; else if (k === '-' || k === '_') cfg.size /= 1.02;
+        else if (k === '[') cfg.yaw -= 5; else if (k === ']') cfg.yaw += 5;
+        else if (k === 'h' || k === 'H') panel.classList.toggle('is-hidden');
+        else used = false;
+        if (used) { e.preventDefault(); layout(); save(); }
+      });
+    }
+
+    layout();
+    if ('ResizeObserver' in window) new ResizeObserver(layout).observe(hero); else window.addEventListener('resize', layout);
+    hero.classList.add('plant-ready');
+    requestAnimationFrame(frame);
+  }
 })();

@@ -123,8 +123,8 @@ button { font-family: inherit; }
 .hero {
   position: relative; margin-top: 0;
   min-height: 100vh; min-height: 100dvh;
-  display: flex; flex-direction: column; justify-content: center;
-  padding: 0 var(--gutter) clamp(80px, 10vw, 150px);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 0 var(--gutter) var(--gutter);
   overflow: hidden; background: #000;
 }
 .hero__bg {
@@ -132,8 +132,7 @@ button { font-family: inherit; }
   background: #000; overflow: hidden; will-change: transform;
 }
 .hero__content {
-  position: relative; z-index: 2; max-width: 1280px; margin: 0 auto;
-  padding-top: clamp(150px, 18vw, 240px); text-align: center;
+  position: relative; z-index: 2; width: 100%; text-align: center;
 }
 /* Staggered reveal — each line rises in sequence */
 .hero__eyebrow,
@@ -151,13 +150,12 @@ button { font-family: inherit; }
   text-shadow: 0 1px 12px rgba(0,0,0,.45);
 }
 .hero__eyebrow .rule { width: 34px; height: 1px; background: rgba(246,236,217,.55); display: inline-block; }
-.hero__title {
-  margin: 18px 0 0; font-size: clamp(32px, 6.4vw, 90px); font-weight: 700; line-height: 1;
-  letter-spacing: -.035em; white-space: nowrap;
-  background: linear-gradient(180deg, #fff8ec 0%, var(--cream) 48%, #ecdcbf 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 20px rgba(0,0,0,.45)) drop-shadow(0 1px 2px rgba(0,0,0,.35));
+/* Name is SVG text so it spans the full width at any screen size */
+.hero__title { margin: clamp(8px, 1.5vw, 20px) 0 0; line-height: 0; }
+.hero__title svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* 152.7 units = the size at which the name is naturally 1000 units wide */
+.hero__title text {
+  fill: var(--cream); font-family: var(--font-sans); font-size: 152.7px; font-weight: 600; letter-spacing: -.045em;
 }
 .hero__tagline {
   margin: 22px auto 0; max-width: none; font-size: clamp(14px, 1.3vw, 16px); line-height: 1.55;

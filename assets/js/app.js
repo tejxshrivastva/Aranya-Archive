@@ -908,7 +908,7 @@
       var baseline = titleTop + 114 * unit, capTop = baseline - 95 * unit;   // the name, in its 1000-unit drawing
       var gap = content.offsetTop + tag.offsetTop + 7 - (baseline + 29 * unit);   // from the tail of the "y" to the tagline's letters
       var top = hero.clientHeight - content.offsetTop - tag.offsetTop - tag.offsetHeight;
-      return { top: top, bottom: capTop - gap + 9 };                          // +9: the empty strip under the last line's baseline
+      return { top: top, bottom: capTop - gap + 9 - 7 * unit };                // +9: empty strip under the last baseline; 7 units: extra breathing room above the name
     }
     var shown = { y: 0, h: 0 };
     function layout() {

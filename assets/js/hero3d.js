@@ -415,6 +415,9 @@ import {
 
     layout();
     if ('ResizeObserver' in window) new ResizeObserver(layout).observe(hero); else window.addEventListener('resize', layout);
+    if (!PLACE && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      S.rot = S.target - rad(75); S.springing = true;
+    }
     hero.classList.add('plant-ready');
     requestAnimationFrame(frame);
   }

@@ -926,6 +926,7 @@
         size += 0.25; used = measure();
         if (used > height + 2) { size -= 0.25; measure(); break; }
       }
+      note.style.setProperty('--lines', lines);
       return height / lines;
     }
     function layout() {

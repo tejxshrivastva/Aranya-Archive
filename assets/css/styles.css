@@ -922,12 +922,11 @@ button { font-family: inherit; }
 .hero__menu a:nth-child(4) { animation-delay: .37s; }
 .hero__menu a:nth-child(5) { animation-delay: .46s; }
 .hero .hero__title { animation: nameRise 1.2s cubic-bezier(.2,.75,.2,1) .2s backwards; }
-.hero .hero__note { animation: storyWrite 2.4s steps(var(--lines, 20)) .6s backwards; }
+.hero .hero__note { animation: fadeIn .5s ease .3s backwards; }              /* the whole story at once */
 .hero .hero__tagline { width: fit-content; max-width: 100%; animation: typeOut 1.5s steps(60) 1.2s backwards; }
 .hero.plant-ready .hero__plant { animation: plantRise 1.6s cubic-bezier(.2,.7,.2,1) backwards; }
 @keyframes menuSlide  { from { opacity: 0; transform: translateX(-28px); filter: blur(6px); } }
 @keyframes nameRise   { from { opacity: 0; transform: translateY(46px); clip-path: inset(100% -3% -35% -3%); }
                         to   { clip-path: inset(-25% -3% -35% -3%); } }
-@keyframes storyWrite { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes typeOut    { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes plantRise  { from { translate: 0 48px; } to { translate: 0 0; } }

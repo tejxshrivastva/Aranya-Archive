@@ -935,6 +935,8 @@
         top = fit.top; height = Math.max(26, fit.bottom - fit.top);
       } else {
         top = cfg.y * H; height = Math.max(26, cfg.h * H);
+        var menu = hero.querySelector('.hero__menu');
+        if (key === 'mobile' && !editing && menu) top = Math.max(top, menu.offsetTop + menu.offsetHeight + 14);
       }
       note.style.width = (cfg.w * W).toFixed(2) + 'px';
       var line = fitStory(height);

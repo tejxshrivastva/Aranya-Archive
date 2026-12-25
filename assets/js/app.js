@@ -884,7 +884,7 @@
      Open the page with ?text to drag and resize it; the bar shows the numbers to copy into NOTE_PLACE. */
   var NOTE_PLACE = {
     desktop: { x: 0.363, w: 0.484 },                 // locked; top and bottom follow the name and tagline (autoFit)
-    mobile:  { x: 0.06, y: 0.05, w: 0.88, h: 0.30 }
+    mobile:  { x: 0.06, y: 0.22, w: 0.88, h: 0.22 }
   };
   function initHeroNote() {
     var hero = document.querySelector('.hero'), note = document.getElementById('heroNote');

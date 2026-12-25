@@ -508,7 +508,7 @@
     ) : '';
 
     return '' +
-    '<article class="card" data-id="' + esc(it.id) + '">' +
+    '<article class="card' + (it.hasCare ? '' : ' card--goods') + '" data-id="' + esc(it.id) + '">' +
       '<div class="card__glass">' +
         '<div class="card__frost"></div><div class="card__edge"></div><div class="card__streak"></div><div class="card__sheen"></div>' +
         '<div class="card__media">' +

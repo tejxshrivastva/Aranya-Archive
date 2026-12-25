@@ -753,16 +753,25 @@ button { font-family: inherit; }
 }
 /* The plant stands up out of the top of the card. Sizes are shares of the card width (cqw). */
 .card { container-type: inline-size; display: flex; flex-direction: column; }
-.card__glass { margin-top: 28cqw; height: auto; flex: 1 0 auto; }
+.card__glass { margin-top: 48cqw; height: auto; flex: 1 0 auto; }
 .card__media { height: calc(33cqw - 8px); padding: 0; }
 .card__plant {
-  --s: min(62cqw / var(--vw), 50cqw / var(--vh));       /* fit the visible plant, not the empty image around it */
-  position: absolute; left: 19cqw; top: -28cqw; width: 62cqw; height: 50cqw; filter: none;
+  --s: min(70cqw / var(--vw), 70cqw / var(--vh));       /* fit the visible plant, not the empty image around it */
+  position: absolute; left: 15cqw; top: -48cqw; width: 70cqw; height: 70cqw; filter: none;
 }
 .card__plant img {
   position: absolute; width: var(--s); height: var(--s); max-width: none;
-  left: calc(31cqw - var(--s) * var(--cx)); top: calc(50cqw - var(--s) * var(--b));
+  left: calc(35cqw - var(--s) * var(--cx)); top: calc(70cqw - var(--s) * var(--b));
 }
+/* Seeds, pots and stands are not plants: keep them smaller */
+.card--goods .card__glass { margin-top: 32cqw; }
+.card--goods .card__plant { --s: min(58cqw / var(--vw), 54cqw / var(--vh)); left: 21cqw; top: -32cqw; width: 58cqw; height: 54cqw; }
+.card--goods .card__plant img { left: calc(29cqw - var(--s) * var(--cx)); top: calc(54cqw - var(--s) * var(--b)); }
+/* Fewer, wider cards so the plants are big */
+.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1800px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .card__body { padding: 6px 19.5px 19px; }
 .card__name { min-height: 50px; }
 .card__desc { line-height: 22px; min-height: 44px; }
@@ -789,12 +798,10 @@ button { font-family: inherit; }
 }
 
 /* cards need room for their text: 3 columns on mid-size screens */
-@media (max-width: 1240px) and (min-width: 821px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* cards use the full width: the side padding equals the gap between cards */
 .catalog__inner { max-width: none; }
 .grid { max-width: none; margin-left: 0; margin-right: 0; gap: var(--gutter); }
-@media (min-width: 1800px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 /* =========================================================================
    The same glass frame (cut from the reference card) on the header, footer, bag and fields.
@@ -813,3 +820,17 @@ button { font-family: inherit; }
 .mobile-menu { --gf: 40px; border: 0; border-radius: 24px; background: rgba(255,255,255,.96); box-shadow: 0 18px 36px -18px rgba(24,40,66,.35); }
 .controls__search, .footer__form { --gf: 24px; border: 0; border-radius: 14px; background: #fff; box-shadow: none; }
 .nav__burger { border: 0; box-shadow: none; background: url(../glass/card-heart-blue.webp?v=5) center / 100% 100% no-repeat; }
+
+/* Header: the card's glass at the card's own scale (37.5 / 110 = 58 / 170), tall enough to show all four edges */
+.nav, .nav.shrunk { min-height: 76px; box-sizing: border-box; padding-left: 30px; padding-right: 30px; }
+.nav { border-radius: 33px; background: #fff; box-shadow: none; }
+.nav::before { border-width: 37.5px; border-image-slice: 110; border-image-width: 37.5px; }
+
+/* Footer button in the same glass as "Add to bag" */
+.footer__card .footer__form button {
+  height: 36px; min-width: 104px; padding: 0; color: #000; background: none; box-shadow: none; border-radius: 18px;
+  border: solid transparent; border-width: 0 41px;
+  border-image: url(../glass/card-pill-blue.webp?v=5) 0 160 0 160 fill / 0 41px 0 41px stretch;
+  white-space: nowrap; display: flex; align-items: center; justify-content: center;
+}
+.footer__card .footer__form button::after { display: none; }

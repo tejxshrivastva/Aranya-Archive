@@ -258,8 +258,12 @@ import {
     function layout() {
       var W = hero.clientWidth, H = hero.clientHeight;
       var boxH = cfg.size * W, boxW = boxH * ASPECT;
-      hero.style.setProperty('--pl', (cfg.x * W - boxW / 2).toFixed(1) + 'px');
-      hero.style.setProperty('--pt', (H - cfg.y * W - boxH / 2).toFixed(1) + 'px');
+      var left = cfg.x * W - boxW / 2, top = H - cfg.y * W - boxH / 2;
+      if (!PLACE && H < 560 && W > H) {                       // phone held sideways: size the plant by the height instead
+        boxH = H * 0.96; boxW = boxH * ASPECT; left = W * 0.7 - boxW / 2; top = H * 0.02;
+      }
+      hero.style.setProperty('--pl', left.toFixed(1) + 'px');
+      hero.style.setProperty('--pt', top.toFixed(1) + 'px');
       hero.style.setProperty('--pw', boxW.toFixed(1) + 'px');
       hero.style.setProperty('--ph', boxH.toFixed(1) + 'px');
       layers.forEach(function (l) {

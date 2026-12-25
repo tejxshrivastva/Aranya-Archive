@@ -852,3 +852,43 @@ button { font-family: inherit; }
   white-space: nowrap; display: flex; align-items: center; justify-content: center;
 }
 .footer__card .footer__form button::after { display: none; }
+
+/* =========================================================================
+   PHONES AND TABLETS
+   ========================================================================= */
+.footer__grid > div, .footer__form, .footer__form input { min-width: 0; }
+
+@media (max-width: 820px), (max-height: 560px) {
+  /* the closed bag bar would sit on top of the tagline, so it waits until you leave the hero */
+  body:has(.site-header.is-hidden) .bag-wrap:has(.bag__collapsed) { display: none; }
+}
+
+@media (max-width: 820px) {
+  /* 16px stops iPhones zooming in when you tap a field */
+  .footer__form input, .controls__search input { font-size: 16px; }
+  /* bigger things to tap */
+  .footer__links { gap: 0; margin-top: 8px; }
+  .footer__links a { display: block; padding: 8px 0; }
+  .bag__qty button { width: 36px; height: 36px; }
+  .bag__min, .bag__remove { width: 36px; height: 36px; }
+  .mobile-menu a { min-height: 44px; }
+}
+
+@media (max-width: 540px) {
+  /* category filters: one row you swipe */
+  .controls__chips {
+    flex-wrap: nowrap; justify-content: flex-start; align-self: stretch; overflow-x: auto; scrollbar-width: none;
+    margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); gap: 24px; -webkit-overflow-scrolling: touch;
+  }
+  .controls__chips::-webkit-scrollbar { display: none; }
+  .chip { padding: 10px 0; }
+
+  /* footer: the two link lists side by side */
+  .footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+  .footer__grid > div:first-child, .footer__grid > div:last-child { grid-column: 1 / -1; }
+  .footer__card { padding: 28px 24px; }
+  .footer__bar { flex-direction: column; align-items: center; gap: 4px; font-size: 12px; line-height: 20px; }
+}
+
+/* tagline starts flush with the name */
+.hero .hero__tagline { margin-left: 0; margin-right: 0; text-align: left; }

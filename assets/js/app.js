@@ -906,9 +906,9 @@
       var content = hero.querySelector('.hero__content'), title = hero.querySelector('.hero__title'), tag = hero.querySelector('.hero__tagline');
       var unit = title.offsetWidth / 1000, titleTop = content.offsetTop + title.offsetTop;
       var baseline = titleTop + 114 * unit, capTop = baseline - 95 * unit;   // the name, in its 1000-unit drawing
-      var gap = content.offsetTop + tag.offsetTop + 7 - baseline;            // baseline of the name to the tagline's letters
+      var gap = content.offsetTop + tag.offsetTop + 7 - (baseline + 29 * unit);   // from the tail of the "y" to the tagline's letters
       var top = hero.clientHeight - content.offsetTop - tag.offsetTop - tag.offsetHeight;
-      return { top: top, bottom: capTop - gap + 7 };
+      return { top: top, bottom: capTop - gap + 9 };                          // +9: the empty strip under the last line's baseline
     }
     var shown = { y: 0, h: 0 };
     function layout() {

@@ -751,7 +751,18 @@ button { font-family: inherit; }
   border-radius: 0; -webkit-mask: none; mask: none;
   border: 58px solid transparent; border-image: url(../glass/card-frame.webp) 170 / 58px stretch;
 }
-.card__media { height: clamp(200px, 24vw, 238px); }
+/* The plant stands up out of the top of the card. Sizes are shares of the card width (cqw). */
+.card { container-type: inline-size; display: flex; flex-direction: column; }
+.card__glass { margin-top: 28cqw; height: auto; flex: 1 0 auto; }
+.card__media { height: calc(33cqw - 8px); padding: 0; }
+.card__plant {
+  --s: min(62cqw / var(--vw), 50cqw / var(--vh));       /* fit the visible plant, not the empty image around it */
+  position: absolute; left: 19cqw; top: -28cqw; width: 62cqw; height: 50cqw; filter: none;
+}
+.card__plant img {
+  position: absolute; width: var(--s); height: var(--s); max-width: none;
+  left: calc(31cqw - var(--s) * var(--cx)); top: calc(50cqw - var(--s) * var(--b));
+}
 .card__body { padding: 6px 19.5px 19px; }
 .card__name { min-height: 50px; }
 .card__desc { line-height: 22px; min-height: 44px; }

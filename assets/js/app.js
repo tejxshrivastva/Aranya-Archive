@@ -892,7 +892,8 @@
     var base = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus, nulla gravida orci a odio nullam varius turpis et commodo pharetra. ';
     note.textContent = new Array(15).join(base);
     var key = window.matchMedia('(max-width: 820px)').matches ? 'mobile' : 'desktop';
-    var editing = /[?&]text(=|&|$)/.test(location.search), STORE = 'aranya.note.' + key;
+    // being placed right now: handles show on every desktop visit (on phones only with ?text, so scrolling stays free)
+    var editing = key === 'desktop' || /[?&]text(=|&|$)/.test(location.search), STORE = 'aranya.note.' + key;
     var cfg = { x: NOTE_PLACE[key].x, y: NOTE_PLACE[key].y, w: NOTE_PLACE[key].w, h: NOTE_PLACE[key].h };
     if (editing) {
       try { var saved = JSON.parse(localStorage.getItem(STORE)); if (saved) Object.keys(cfg).forEach(function (k) { if (typeof saved[k] === 'number') cfg[k] = saved[k]; }); } catch (e) {}
@@ -918,6 +919,7 @@
       panel.innerHTML = '<span></span><button type="button">Reset</button>';
       read = panel.firstChild; document.body.appendChild(panel);
       panel.lastChild.addEventListener('click', function () { try { localStorage.removeItem(STORE); } catch (e) {} location.reload(); });
+      window.addEventListener('scroll', function () { panel.style.display = window.scrollY > 40 ? 'none' : ''; }, { passive: true });
       var drag = null;
       frame.addEventListener('pointerdown', function (e) {
         e.preventDefault(); frame.setPointerCapture(e.pointerId);

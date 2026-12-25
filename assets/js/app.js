@@ -880,6 +880,69 @@
     onScroll();
   }
 
+  /* Filler paragraph behind the hero. x / w are shares of the hero's width, y / h of its height.
+     Open the page with ?text to drag and resize it; the bar shows the numbers to copy into NOTE_PLACE. */
+  var NOTE_PLACE = {
+    desktop: { x: 0.022, y: 0.07, w: 0.36, h: 0.56 },
+    mobile:  { x: 0.06, y: 0.05, w: 0.88, h: 0.30 }
+  };
+  function initHeroNote() {
+    var hero = document.querySelector('.hero'), note = document.getElementById('heroNote');
+    if (!hero || !note) return;
+    var base = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus, nulla gravida orci a odio nullam varius turpis et commodo pharetra. ';
+    note.textContent = new Array(15).join(base);
+    var key = window.matchMedia('(max-width: 820px)').matches ? 'mobile' : 'desktop';
+    var editing = /[?&]text(=|&|$)/.test(location.search), STORE = 'aranya.note.' + key;
+    var cfg = { x: NOTE_PLACE[key].x, y: NOTE_PLACE[key].y, w: NOTE_PLACE[key].w, h: NOTE_PLACE[key].h };
+    if (editing) {
+      try { var saved = JSON.parse(localStorage.getItem(STORE)); if (saved) Object.keys(cfg).forEach(function (k) { if (typeof saved[k] === 'number') cfg[k] = saved[k]; }); } catch (e) {}
+    }
+    var frame = null, read = null;
+    function pct(v) { return (v * 100).toFixed(1); }
+    function layout() {
+      var W = hero.clientWidth, H = hero.clientHeight;
+      var box = { left: cfg.x * W, top: cfg.y * H, width: cfg.w * W, height: Math.max(1, Math.floor(cfg.h * H / 26)) * 26 };   // whole lines only
+      [note, frame].forEach(function (el) { if (el) Object.keys(box).forEach(function (k) { el.style[k] = box[k].toFixed(1) + 'px'; }); });
+      if (read) read.textContent = key + '  x ' + pct(cfg.x) + '  y ' + pct(cfg.y) + '  w ' + pct(cfg.w) + '  h ' + pct(cfg.h) + '  screen ' + W + '×' + H;
+    }
+    if (editing) {
+      frame = document.createElement('div'); frame.className = 'note-frame';
+      [[0, 0, -1, -1], [50, 0, 0, -1], [100, 0, 1, -1], [100, 50, 1, 0], [100, 100, 1, 1], [50, 100, 0, 1], [0, 100, -1, 1], [0, 50, -1, 0]].forEach(function (d) {
+        var h = document.createElement('i');
+        h.style.left = d[0] + '%'; h.style.top = d[1] + '%'; h.setAttribute('data-x', d[2]); h.setAttribute('data-y', d[3]);
+        h.style.cursor = (d[2] && d[3]) ? (d[2] === d[3] ? 'nwse-resize' : 'nesw-resize') : (d[2] ? 'ew-resize' : 'ns-resize');
+        frame.appendChild(h);
+      });
+      hero.appendChild(frame);
+      var panel = document.createElement('div'); panel.className = 'note-panel';
+      panel.innerHTML = '<span></span><button type="button">Reset</button>';
+      read = panel.firstChild; document.body.appendChild(panel);
+      panel.lastChild.addEventListener('click', function () { try { localStorage.removeItem(STORE); } catch (e) {} location.reload(); });
+      var drag = null;
+      frame.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); frame.setPointerCapture(e.pointerId);
+        var t = e.target;
+        drag = { px: e.clientX, py: e.clientY, x: cfg.x, y: cfg.y, w: cfg.w, h: cfg.h,
+                 ex: +(t.getAttribute('data-x') || 0), ey: +(t.getAttribute('data-y') || 0), move: t === frame };
+      });
+      frame.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var dx = (e.clientX - drag.px) / hero.clientWidth, dy = (e.clientY - drag.py) / hero.clientHeight;
+        if (drag.move) { cfg.x = drag.x + dx; cfg.y = drag.y + dy; }
+        if (drag.ex === 1) cfg.w = Math.max(0.08, drag.w + dx);
+        if (drag.ex === -1) { cfg.w = Math.max(0.08, drag.w - dx); cfg.x = drag.x + drag.w - cfg.w; }
+        if (drag.ey === 1) cfg.h = Math.max(0.05, drag.h + dy);
+        if (drag.ey === -1) { cfg.h = Math.max(0.05, drag.h - dy); cfg.y = drag.y + drag.h - cfg.h; }
+        layout();
+        try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (x) {}
+      });
+      var stop = function () { drag = null; };
+      frame.addEventListener('pointerup', stop); frame.addEventListener('pointercancel', stop);
+    }
+    layout();
+    window.addEventListener('resize', layout);
+  }
+
   /* Hero exit parallax: the black section lingers and fades while the next one
      slides over it; the text rises faster, grows into its side padding, fades. */
   function initHeroParallax() {
@@ -1014,6 +1077,7 @@
     initField();
     renderBag();
     initNav();
+    initHeroNote();
     initHeroParallax();
     initHeroSnap();
     initDelegation();

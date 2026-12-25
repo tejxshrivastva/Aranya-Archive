@@ -81,6 +81,98 @@ import {
     .then(function (r) { start(r[0], r[1], r[2], r[3], r[4]); })
     .catch(function (e) { console.error('Hero plant failed to load', e); });
 
+  /* Surface detail added in the shader, in the model's own 3D space so there are no texture seams.
+     The one texture holds three materials; they are told apart by colour: leaf/stem, soil, pot. */
+  var NOISE = [
+    'float aHash(vec3 p){ p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+    'float aNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);',
+    '  return mix(mix(mix(aHash(i), aHash(i + vec3(1,0,0)), f.x), mix(aHash(i + vec3(0,1,0)), aHash(i + vec3(1,1,0)), f.x), f.y),',
+    '             mix(mix(aHash(i + vec3(0,0,1)), aHash(i + vec3(1,0,1)), f.x), mix(aHash(i + vec3(0,1,1)), aHash(i + vec3(1,1,1)), f.x), f.y), f.z); }'
+  ].join('\n');
+  function realistic(shader, part) {
+    var e = part.matrix.elements;
+    shader.uniforms.aS = { value: Math.hypot(e[0], e[1], e[2]) };
+    shader.uniforms.aT = { value: [e[12], e[13], e[14]] };
+    shader.vertexShader = 'uniform float aS;\nuniform vec3 aT;\nvarying vec3 vObj;\n' +
+      shader.vertexShader.replace('#include <project_vertex>', 'vObj = position * aS + aT;\n#include <project_vertex>');
+    shader.fragmentShader = 'varying vec3 vObj;\n' + NOISE + '\n' + shader.fragmentShader
+      .replace('#include <map_fragment>', [
+        '#include <map_fragment>',
+        'vec3 ac = diffuseColor.rgb; float aMax = max(ac.r, max(ac.g, ac.b)), aMin = min(ac.r, min(ac.g, ac.b));',
+        'float isLeaf = step(max(ac.r, ac.b) * 1.2, ac.g);',
+        'float isSoil = (1.0 - isLeaf) * step(ac.g * 1.35, ac.r);',
+        'float isPot = (1.0 - isLeaf) * (1.0 - isSoil) * step(aMax - aMin, aMax * 0.3);',
+        'float nBig = aNoise(vObj * 9.0), nMid = aNoise(vObj * 28.0), nFine = aNoise(vObj * 150.0);',
+        '// leaves: deep natural green, blotchy like a real leaf, darker inside the canopy',
+        'vec3 leafC = pow(ac, vec3(1.08)) * vec3(0.8, 0.6, 1.0);',
+        'leafC *= 0.76 + 0.46 * nBig + 0.24 * nMid;',
+        'leafC = mix(leafC, leafC * vec3(1.55, 1.12, 0.55), smoothstep(0.55, 0.85, aNoise(vObj * 4.0 + 7.0)) * 0.55);',
+        'leafC *= 0.9 + 0.2 * nFine;',
+        'leafC *= mix(0.55, 1.08, smoothstep(0.08, 0.62, length(vObj.xz) + max(vObj.y - 0.25, 0.0) * 0.8));',
+        '// soil: dark, grainy potting mix',
+        'vec3 soilC = ac * vec3(0.3, 0.3, 0.32) * (0.35 + 1.5 * aNoise(vObj * 75.0)) * (0.75 + 0.5 * nFine);',
+        '// pot: speckled stoneware',
+        'vec3 potC = ac * vec3(1.02, 0.99, 0.93) * (0.84 + 0.2 * nBig + 0.1 * nMid);',
+        'potC *= 1.0 - 0.34 * smoothstep(0.76, 0.9, aNoise(vObj * 130.0));',
+        'potC *= 1.0 - 0.14 * smoothstep(0.8, 0.92, aNoise(vObj * 55.0 + 3.0));',
+        'diffuseColor.rgb = mix(mix(mix(ac, leafC, isLeaf), soilC, isSoil), potC, isPot);'
+      ].join('\n'))
+      .replace('#include <roughnessmap_fragment>', [
+        '#include <roughnessmap_fragment>',
+        'roughnessFactor = mix(roughnessFactor, 0.34 + 0.3 * nMid, isLeaf);      // waxy, uneven shine',
+        'roughnessFactor = mix(roughnessFactor, 1.0, isSoil);',
+        'roughnessFactor = mix(roughnessFactor, 0.3 + 0.35 * aNoise(vObj * 16.0), isPot);'
+      ].join('\n'))
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = 0.0;')
+      .replace('#include <normal_fragment_maps>', [
+        '#include <normal_fragment_maps>',
+        'float aH = isSoil * aNoise(vObj * 70.0) * 0.014 + isPot * (aNoise(vObj * 95.0) * 0.0012 + nMid * 0.0016) + isLeaf * nMid * 0.0022;',
+        'vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), R1 = cross(sY, normal), R2 = cross(normal, sX);',
+        'float aDet = dot(sX, R1) * faceDirection;',
+        'normal = normalize(abs(aDet) * normal - sign(aDet) * (dFdx(aH) * R1 + dFdy(aH) * R2));'
+      ].join('\n'));
+  }
+
+  /* Real crumbs of potting mix (and a few flecks of perlite) sitting on the modelled soil. */
+  function soilGranules(part, image) {
+    var geo = part.geo, pos = geo.attributes.position, uv = geo.attributes.uv;
+    if (!pos || !uv || !geo.index) return null;
+    var size = 512, cv = document.createElement('canvas'); cv.width = cv.height = size;
+    var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(image, 0, 0, size, size);
+    var px = cx.getImageData(0, 0, size, size).data, e = part.matrix.elements, k = Math.hypot(e[0], e[1], e[2]);
+    var pts = [], top = -1e9;
+    for (var i = 0; i < pos.count; i++) {
+      var u = Math.min(size - 1, Math.max(0, Math.floor(uv.getX(i) * size))), v = Math.min(size - 1, Math.max(0, Math.floor(uv.getY(i) * size)));
+      var o = (v * size + u) * 4, y = pos.getY(i) * k + e[13];
+      if (y > top) top = y;
+      if (px[o] > px[o + 1] * 1.3 && px[o] > 45) pts.push([pos.getX(i) * k + e[12], y, pos.getZ(i) * k + e[14]]);
+    }
+    pts = pts.filter(function (p) { return p[1] > top - 0.16; });
+    if (pts.length < 50) return null;
+    var seed = 7, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    var f = (1 + Math.sqrt(5)) / 2;
+    var V = [[-1,f,0],[1,f,0],[-1,-f,0],[1,-f,0],[0,-1,f],[0,1,f],[0,-1,-f],[0,1,-f],[f,0,-1],[f,0,1],[-f,0,-1],[-f,0,1]];
+    var F = [0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11, 1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8, 3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9, 4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1];
+    var tones = [[0.012, 0.007, 0.004], [0.028, 0.015, 0.007], [0.06, 0.03, 0.012], [0.11, 0.052, 0.02], [0.45, 0.41, 0.33]];
+    var N = 1500, P = new Float32Array(N * F.length * 3), C = new Float32Array(N * F.length * 3), w = 0;
+    for (var g = 0; g < N; g++) {
+      var at = pts[Math.floor(rnd() * pts.length)], t = rnd(), tone = tones[t < 0.34 ? 0 : t < 0.66 ? 1 : t < 0.86 ? 2 : t < 0.965 ? 3 : 4];
+      var r = 0.0035 + Math.pow(rnd(), 2.4) * 0.0095, sx = 0.7 + rnd(), sy = 0.45 + rnd() * 0.6, sz = 0.7 + rnd(), a = rnd() * 6.283;
+      var ca = Math.cos(a), sa = Math.sin(a), jx = (rnd() - 0.5) * 0.016, jz = (rnd() - 0.5) * 0.016;
+      var verts = V.map(function (q) { var j = r * (0.6 + rnd() * 0.8) / 1.9, x = q[0] * j * sx, z = q[2] * j * sz; return [x * ca - z * sa, q[1] * j * sy, x * sa + z * ca]; });
+      for (var n = 0; n < F.length; n++) {
+        var q = verts[F[n]];
+        P[w] = at[0] + jx + q[0]; P[w + 1] = at[1] + r * 0.35 + q[1]; P[w + 2] = at[2] + jz + q[2];
+        C[w] = tone[0]; C[w + 1] = tone[1]; C[w + 2] = tone[2]; w += 3;
+      }
+    }
+    var Geo = geo.constructor, Attr = geo.index.constructor, out = new Geo();
+    out.setAttribute('position', new Attr(P, 3)); out.setAttribute('color', new Attr(C, 3)); out.computeVertexNormals();
+    var mesh = new Mesh(out, new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
+  }
+
   function start(leafPart, potPart, colorTex, mrTex, normalTex) {
     function mk(part, material) {                                 // a mesh that carries the part's transform
       var m = new Mesh(part.geo, material);
@@ -101,11 +193,19 @@ import {
       var renderer = new WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
       renderer.setClearColor(0x000000, 0);
       renderer.toneMapping = NeutralToneMapping;
-      renderer.toneMappingExposure = 1.1;
+      renderer.toneMappingExposure = 1.05;
       var scene = new Scene();
       var pmrem = new PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      var key = new DirectionalLight(0xffffff, 1.5); key.position.set(-2, 3, 4); scene.add(key);
+      scene.environmentIntensity = 0.52;                              // low fill = deeper shade, more contrast
+      var key = new DirectionalLight(0xfff3e2, 3.3); key.position.set(-2.6, 3.2, 2.4); scene.add(key);
+      var rim = new DirectionalLight(0xdfeaff, 1.9); rim.position.set(2.8, 1.6, -2.6); scene.add(rim);
+      if (!lite) {                                                    // the plant only moves when dragged, so shadows redraw only then
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = 1; renderer.shadowMap.autoUpdate = false;
+        key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3.5;
+        key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012;
+        var sc = key.shadow.camera; sc.left = sc.bottom = -1.4; sc.right = sc.top = 1.4; sc.near = 0.5; sc.far = 9; sc.updateProjectionMatrix();
+      }
       var camera = new PerspectiveCamera(30, ASPECT, 0.1, 30);
       aim(camera);                                    // fixed angle (cfg.pitch); only changes in placement mode
       var group = new Group(); scene.add(group);
@@ -119,7 +219,15 @@ import {
 
     // behind the text: the pot (and soil)
     var potLayer = makeLayer(potCanvas);
-    potLayer.group.add(mk(potPart, makeMaterial()));
+    var potMat = makeMaterial();
+    potMat.onBeforeCompile = function (shader) { realistic(shader, potPart); };
+    var potMesh = mk(potPart, potMat); potMesh.castShadow = potMesh.receiveShadow = true;
+    potLayer.group.add(potMesh);
+    var soil = soilGranules(potPart, colorTex.image);
+    if (soil) potLayer.group.add(soil);
+    var leafShade = mk(leafPart, new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));   // unseen; only throws leaf shadows on pot and soil
+    leafShade.castShadow = true;
+    potLayer.group.add(leafShade);
 
     // above the text: the leaves + stems, swaying; the pot is added only as an invisible depth occluder
     var leafLayer = makeLayer(leafCanvas);
@@ -135,9 +243,12 @@ import {
         'vec3 sway = vec3(sin(ph), 0.0, 0.35 * sin(ph - 1.1)) * uAmp * sw;   // mostly side to side, a touch of depth',
         'transformed += sway / uS;                                           // (displacement is in model units)'
       ].join('\n'));
+      realistic(shader, leafPart);
     };
-    leafLayer.group.add(mk(leafPart, leafMat));
+    var leafMesh = mk(leafPart, leafMat); leafMesh.castShadow = leafMesh.receiveShadow = true;
+    leafLayer.group.add(leafMesh);
     var occluder = mk(potPart, new MeshBasicMaterial({ colorWrite: false }));
+    occluder.castShadow = true;
     occluder.renderOrder = -1;
     leafLayer.group.add(occluder);
 
@@ -228,7 +339,10 @@ import {
       if (S.pitch !== appliedPitch) { appliedPitch = S.pitch; layers.forEach(function (l) { aim(l.camera); }); }
       var yaw = PLACE && !S.drag ? rad(cfg.yaw) : S.rot;
       if (PLACE) { S.home = rad(cfg.yaw); if (!S.drag && !S.springing) S.rot = S.home; }
-      layers.forEach(function (l) { l.group.rotation.y = yaw; l.renderer.render(l.scene, l.camera); });
+      layers.forEach(function (l) {
+        if (l.group.rotation.y !== yaw || !l.shadowed) { l.renderer.shadowMap.needsUpdate = true; l.shadowed = true; }
+        l.group.rotation.y = yaw; l.renderer.render(l.scene, l.camera);
+      });
       hero.style.setProperty('--dx', S.dx.toFixed(1) + 'px');
       hero.style.setProperty('--dy', '0px');
     }

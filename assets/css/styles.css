@@ -892,3 +892,6 @@ button { font-family: inherit; }
 
 /* tagline starts flush with the name */
 .hero .hero__tagline { margin-left: 0; margin-right: 0; text-align: left; }
+
+/* the square dot on the i in the hero name */
+.hero__title rect { fill: #000000; stroke: #000000; stroke-width: 2.2px; stroke-linejoin: round; }

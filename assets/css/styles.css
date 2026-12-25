@@ -751,12 +751,6 @@ button { font-family: inherit; }
   border-radius: 0; -webkit-mask: none; mask: none;
   border: 58px solid transparent; border-image: url(../glass/card-frame-blue.webp?v=5) 170 / 58px stretch;
 }
-/* A faint blue wash over the whole card. Multiply tints the white and the rim alike;
-   the plant, text and buttons sit above it, so their colours don't change. */
-.card__glass::after {
-  content: ''; position: absolute; inset: 1px; z-index: 1; border-radius: 32px; pointer-events: none;
-  background: linear-gradient(180deg, #edf5fe 0%, #f2f8ff 55%, #eaf3fd 100%); mix-blend-mode: multiply;
-}
 /* The plant stands up out of the top of the card. Sizes are shares of the card width (cqw). */
 .card { container-type: inline-size; display: flex; flex-direction: column; }
 .card__glass { margin-top: 28cqw; height: auto; flex: 1 0 auto; }

@@ -883,7 +883,7 @@
   /* Filler paragraph behind the hero. x / w are shares of the hero's width, y / h of its height.
      Open the page with ?text to drag and resize it; the bar shows the numbers to copy into NOTE_PLACE. */
   var NOTE_PLACE = {
-    desktop: { x: 0.022, y: 0.07, w: 0.36, h: 0.56 },
+    desktop: { x: 0.363, w: 0.484 },                 // locked; top and bottom follow the name and tagline (autoFit)
     mobile:  { x: 0.06, y: 0.05, w: 0.88, h: 0.30 }
   };
   function initHeroNote() {
@@ -892,19 +892,39 @@
     var base = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus, nulla gravida orci a odio nullam varius turpis et commodo pharetra. ';
     note.textContent = new Array(15).join(base);
     var key = window.matchMedia('(max-width: 820px)').matches ? 'mobile' : 'desktop';
-    // being placed right now: handles show on every desktop visit (on phones only with ?text, so scrolling stays free)
-    var editing = key === 'desktop' || /[?&]text(=|&|$)/.test(location.search), STORE = 'aranya.note.' + key;
-    var cfg = { x: NOTE_PLACE[key].x, y: NOTE_PLACE[key].y, w: NOTE_PLACE[key].w, h: NOTE_PLACE[key].h };
+    var editing = /[?&]text(=|&|$)/.test(location.search), STORE = 'aranya.note.' + key;
+    var cfg = {};
+    Object.keys(NOTE_PLACE[key]).forEach(function (k) { cfg[k] = NOTE_PLACE[key][k]; });
     if (editing) {
-      try { var saved = JSON.parse(localStorage.getItem(STORE)); if (saved) Object.keys(cfg).forEach(function (k) { if (typeof saved[k] === 'number') cfg[k] = saved[k]; }); } catch (e) {}
+      try { var saved = JSON.parse(localStorage.getItem(STORE)); if (saved) ['x', 'y', 'w', 'h'].forEach(function (k) { if (typeof saved[k] === 'number') cfg[k] = saved[k]; }); } catch (e) {}
     }
     var frame = null, read = null;
     function pct(v) { return (v * 100).toFixed(1); }
+    /* The space above the paragraph equals the space under the tagline, and the space between the paragraph
+       and the name equals the space between the name and the tagline. Offsets ignore scroll transforms. */
+    function autoFit() {
+      var content = hero.querySelector('.hero__content'), title = hero.querySelector('.hero__title'), tag = hero.querySelector('.hero__tagline');
+      var unit = title.offsetWidth / 1000, titleTop = content.offsetTop + title.offsetTop;
+      var baseline = titleTop + 114 * unit, capTop = baseline - 95 * unit;   // the name, in its 1000-unit drawing
+      var gap = content.offsetTop + tag.offsetTop + 7 - baseline;            // baseline of the name to the tagline's letters
+      var top = hero.clientHeight - content.offsetTop - tag.offsetTop - tag.offsetHeight;
+      return { top: top, bottom: capTop - gap + 7 };
+    }
+    var shown = { y: 0, h: 0 };
     function layout() {
-      var W = hero.clientWidth, H = hero.clientHeight;
-      var box = { left: cfg.x * W, top: cfg.y * H, width: cfg.w * W, height: Math.max(1, Math.floor(cfg.h * H / 26)) * 26 };   // whole lines only
-      [note, frame].forEach(function (el) { if (el) Object.keys(box).forEach(function (k) { el.style[k] = box[k].toFixed(1) + 'px'; }); });
-      if (read) read.textContent = key + '  x ' + pct(cfg.x) + '  y ' + pct(cfg.y) + '  w ' + pct(cfg.w) + '  h ' + pct(cfg.h) + '  screen ' + W + '×' + H;
+      var W = hero.clientWidth, H = hero.clientHeight, top, height, line = 26;
+      if (cfg.y === undefined) {
+        var fit = autoFit();
+        top = fit.top; height = Math.max(26, fit.bottom - fit.top);
+        line = height / Math.max(1, Math.round(height / 26));                // lines fill the space exactly
+      } else {
+        top = cfg.y * H; height = Math.max(1, Math.floor(cfg.h * H / 26)) * 26;   // whole lines only
+      }
+      shown.y = top / H; shown.h = height / H;
+      note.style.lineHeight = line + 'px';
+      var box = { left: cfg.x * W, top: top, width: cfg.w * W, height: height };
+      [note, frame].forEach(function (el) { if (el) Object.keys(box).forEach(function (k) { el.style[k] = box[k].toFixed(2) + 'px'; }); });
+      if (read) read.textContent = key + '  x ' + pct(cfg.x) + '  y ' + pct(shown.y) + '  w ' + pct(cfg.w) + '  h ' + pct(shown.h) + '  screen ' + W + '×' + H;
     }
     if (editing) {
       frame = document.createElement('div'); frame.className = 'note-frame';
@@ -924,6 +944,7 @@
       frame.addEventListener('pointerdown', function (e) {
         e.preventDefault(); frame.setPointerCapture(e.pointerId);
         var t = e.target;
+        cfg.y = shown.y; cfg.h = shown.h;
         drag = { px: e.clientX, py: e.clientY, x: cfg.x, y: cfg.y, w: cfg.w, h: cfg.h,
                  ex: +(t.getAttribute('data-x') || 0), ey: +(t.getAttribute('data-y') || 0), move: t === frame };
       });
@@ -943,6 +964,8 @@
     }
     layout();
     window.addEventListener('resize', layout);
+    window.addEventListener('load', layout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   }
 
   /* Hero exit parallax: the black section lingers and fades while the next one

@@ -889,10 +889,9 @@
   function initHeroNote() {
     var hero = document.querySelector('.hero'), note = document.getElementById('heroNote');
     if (!hero || !note) return;
-    var base = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus, nulla gravida orci a odio nullam varius turpis et commodo pharetra. ';
-    note.textContent = new Array(15).join(base);
     var key = window.matchMedia('(max-width: 820px)').matches ? 'mobile' : 'desktop';
     var editing = /[?&]text(=|&|$)/.test(location.search), STORE = 'aranya.note.' + key;
+    if (key === 'mobile') note.textContent = note.getAttribute('data-short');   // the whole story cannot fit a phone
     var cfg = {};
     Object.keys(NOTE_PLACE[key]).forEach(function (k) { cfg[k] = NOTE_PLACE[key][k]; });
     if (editing) {
@@ -911,15 +910,34 @@
       return { top: top, bottom: capTop - gap + 9 - 7 * unit };                // +9: empty strip under the last baseline; 7 units: extra breathing room above the name
     }
     var shown = { y: 0, h: 0 };
+    /* The story is never cut off: the type keeps its usual size when the story fits the space, shrinks when it
+       would overflow and grows when it would leave a hole. Returns the line height that fills the space. */
+    function fitStory(height) {
+      note.style.fontSize = ''; note.style.height = 'auto';
+      var size = parseFloat(getComputedStyle(note).fontSize), line, lines;
+      function measure() {
+        line = size * 1.625; note.style.fontSize = size + 'px'; note.style.lineHeight = line + 'px';
+        lines = Math.max(1, Math.round(note.offsetHeight / line));
+        return lines * line;
+      }
+      var used = measure();
+      while (used > height + 2 && size > 8) { size -= 0.25; used = measure(); }
+      while (used < height * 0.9 && size < 22) {
+        size += 0.25; used = measure();
+        if (used > height + 2) { size -= 0.25; measure(); break; }
+      }
+      return height / lines;
+    }
     function layout() {
-      var W = hero.clientWidth, H = hero.clientHeight, top, height, line = 26;
+      var W = hero.clientWidth, H = hero.clientHeight, top, height;
       if (cfg.y === undefined) {
         var fit = autoFit();
         top = fit.top; height = Math.max(26, fit.bottom - fit.top);
-        line = height / Math.max(1, Math.round(height / 26));                // lines fill the space exactly
       } else {
-        top = cfg.y * H; height = Math.max(1, Math.floor(cfg.h * H / 26)) * 26;   // whole lines only
+        top = cfg.y * H; height = Math.max(26, cfg.h * H);
       }
+      note.style.width = (cfg.w * W).toFixed(2) + 'px';
+      var line = fitStory(height);
       shown.y = top / H; shown.h = height / H;
       note.style.lineHeight = line + 'px';
       var box = { left: cfg.x * W, top: top, width: cfg.w * W, height: height };

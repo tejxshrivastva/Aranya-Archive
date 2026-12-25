@@ -749,7 +749,7 @@ button { font-family: inherit; }
 .card__edge {
   display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; padding: 0; background: none;
   border-radius: 0; -webkit-mask: none; mask: none;
-  border: 58px solid transparent; border-image: url(../glass/card-frame-blue.webp?v=2) 170 / 58px stretch;
+  border: 58px solid transparent; border-image: url(../glass/card-frame-blue.webp?v=3) 170 / 58px stretch;
 }
 /* The plant stands up out of the top of the card. Sizes are shares of the card width (cqw). */
 .card { container-type: inline-size; display: flex; flex-direction: column; }
@@ -771,13 +771,13 @@ button { font-family: inherit; }
 .card__care-meter { color: #6c9238; font-size: 16px; letter-spacing: -1px; }       /* the green dots in the reference */
 .card__wish {
   top: 10.8px; right: 13.7px; width: 41.3px; height: 41.3px; padding: 0; border: 0; box-shadow: none;
-  background: url(../glass/card-heart-blue.webp?v=2) center / 100% 100% no-repeat;
+  background: url(../glass/card-heart-blue.webp?v=3) center / 100% 100% no-repeat;
 }
 .card__desc, .card__care { margin-bottom: 14px; }
 .card__add {
   height: 47.5px; margin: auto -3.6px 0; width: calc(100% + 7.2px); font-size: 17px; font-weight: 500; color: #000;
   background: none; box-shadow: none; border-radius: 24px;
-  border: solid transparent; border-width: 0 54.7px; border-image: url(../glass/card-pill-blue.webp?v=2) 0 160 0 160 fill / 0 54.7px 0 54.7px stretch;
+  border: solid transparent; border-width: 0 54.7px; border-image: url(../glass/card-pill-blue.webp?v=3) 0 160 0 160 fill / 0 54.7px 0 54.7px stretch;
 }
 .card__add:hover { filter: brightness(1.025); }
 .card__add.is-added { background: #000; color: #fff; border: 0; border-image: none; box-shadow: none; border-radius: 23px; height: 45.8px; }
@@ -804,7 +804,7 @@ button { font-family: inherit; }
 .nav::before, .footer__card::before, .bag::before, .controls__search::before, .footer__form::before, .mobile-menu::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 0;
   background: none; width: auto; height: auto; transform: none;
-  border: var(--gf, 58px) solid transparent; border-image: url(../glass/card-frame-blue.webp?v=2) 170 / var(--gf, 58px) stretch;
+  border: var(--gf, 58px) solid transparent; border-image: url(../glass/card-frame-blue.webp?v=3) 170 / var(--gf, 58px) stretch;
 }
 .nav { --gf: 29px; border: 0; border-radius: 17px; background: rgba(255,255,255,.94); box-shadow: 0 12px 26px -16px rgba(24,40,66,.34); }
 .nav__links a:hover, .nav__links a.is-active { background: rgba(214,226,238,.55); box-shadow: none; }
@@ -812,4 +812,4 @@ button { font-family: inherit; }
 .bag { --gf: 58px; border: 0; border-radius: 28px; background: rgba(255,255,255,.9); box-shadow: 0 24px 44px -22px rgba(24,40,66,.4); }
 .mobile-menu { --gf: 40px; border: 0; border-radius: 24px; background: rgba(255,255,255,.96); box-shadow: 0 18px 36px -18px rgba(24,40,66,.35); }
 .controls__search, .footer__form { --gf: 24px; border: 0; border-radius: 14px; background: #fff; box-shadow: none; }
-.nav__burger { border: 0; box-shadow: none; background: url(../glass/card-heart-blue.webp?v=2) center / 100% 100% no-repeat; }
+.nav__burger { border: 0; box-shadow: none; background: url(../glass/card-heart-blue.webp?v=3) center / 100% 100% no-repeat; }

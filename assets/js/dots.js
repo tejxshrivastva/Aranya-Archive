@@ -31,7 +31,7 @@
     'in vec3 aPos; in vec4 aNrm; in float aLum;',
     'uniform float uLoose, uYaw, uTime, uSpacing, uTone;',                                        // uLoose: 0 = the figure, 1 = spread out
     'uniform vec2 uRes, uCentre, uShift; uniform float uScale, uDpr; uniform bool uDepthPass;',
-    'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach, uPuff, uFloor;',   // gusts: x y strength
+    'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach, uPuff;',   // gusts: x y strength
     'out float vDark, vFade;',
     'float hash(uint n) {',                                                               // a random 0..1 of its own for every dot
     '  n = n * 747796405u + 2891336453u; n = ((n >> ((n >> 28u) + 4u)) ^ n) * 277803737u;',
@@ -82,8 +82,7 @@
     '  float light_ = hash(id + 13u); blow *= (0.2 + 1.3 * light_ * light_) / max(1.0, total);',
     '  blow += jitter * uPuff * uReach * 0.8 * (0.25 + hash(id + 19u));',
     '  float gust = length(blow) / uReach;',
-    '  if (!uDepthPass) { px += blow; size *= 1.0 - 0.3 * min(gust, 1.0); vFade *= 1.0 - 0.3 * min(gust, 1.0);',
-    '    vFade *= 1.0 - smoothstep(uFloor - mix(10.0, 90.0, k) * uDpr, uFloor + 8.0 * uDpr, px.y); }',   // the name stays on clean black
+    '  if (!uDepthPass) { px += blow; size *= 1.0 - 0.3 * min(gust, 1.0); vFade *= 1.0 - 0.3 * min(gust, 1.0); }',
     '  gl_PointSize = size;',
     '  gl_Position = vec4(px.x / uRes.x * 2.0 - 1.0, 1.0 - px.y / uRes.y * 2.0, z, 1.0);',
     '  if (size < 0.05) gl_Position = vec4(2.0, 2.0, 0.0, 1.0);',
@@ -115,7 +114,7 @@
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(program)); return; }
   gl.useProgram(program);
   var U = {}, A = {};
-  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uTone', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uPuff', 'uFloor', 'uDepthPass']
+  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uTone', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uPuff', 'uDepthPass']
     .forEach(function (k) { U[k] = gl.getUniformLocation(program, k); });
   ['aPos', 'aNrm', 'aLum'].forEach(function (k) {
     A[k] = gl.getAttribLocation(program, k);
@@ -302,7 +301,6 @@
     gl.uniform1f(U.uReach, reach() * box.dpr);
     gl.uniform1f(U.uPuff, still ? 0 : 1 - smooth(age / 1.8));
     gl.uniform1f(U.uDpr, box.dpr);
-    gl.uniform1f(U.uFloor, box.floor * box.dpr);
 
     gl.colorMask(false, false, false, false); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.uniform1i(U.uDepthPass, 1);

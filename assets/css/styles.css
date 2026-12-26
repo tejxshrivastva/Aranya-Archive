@@ -494,44 +494,41 @@ button { font-family: inherit; }
 /* =========================================================================
    FOOTER — one plain white block
    ========================================================================= */
-/* The last screen: white and full height, ruled into labelled columns like a catalogue index, with the
-   name and its line standing where they stand at the top of the page. */
+/* The last screen: the same white tickets with the thin inner line as the header and product cards,
+   on the black page: one for each labelled column and one for the name. */
 .footer {
-  position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; background: #ffffff; color: #000000; overflow: hidden;
+  position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; background: var(--ground); color: #000000; overflow: hidden;
   display: flex; flex-direction: column; gap: var(--gutter); padding: var(--gutter); font-family: var(--font-mono);
 }
 .footer__top {
-  flex: 1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
-  border-bottom: 1px solid #000; font-size: 14px; line-height: 26px; font-weight: 700;
+  flex: 1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr); gap: var(--gutter);
+  font-size: 14px; line-height: 26px; font-weight: 700;
 }
-.footer__box { display: flex; flex-direction: column; min-width: 0; padding-bottom: var(--gutter); }
-.footer__box + .footer__box { border-left: 1px solid #000; }
-.footer__label { padding: 0 var(--gutter) 14px; border-bottom: 1px solid #000; line-height: 20px; text-transform: uppercase; }
+.footer__box { display: flex; flex-direction: column; min-width: 0; padding: 24px; }
+.footer__box, .footer__sign { background: #ffffff; border-radius: var(--ticket-r); }
+.footer__sign { padding: clamp(20px, 2vw, 28px) 24px; }
+.footer__label { line-height: 20px; text-transform: uppercase; }
 .footer__label::before { content: '['; } .footer__label::after { content: ']'; }
 .footer__menu {
-  display: flex; flex-direction: column; align-items: flex-start; padding: var(--gutter) var(--gutter) 0;
+  display: flex; flex-direction: column; align-items: flex-start; padding-top: 24px;
   font-family: var(--font-sans); font-weight: 900; font-size: clamp(24px, 2.45vw, 46px); line-height: 1.2; letter-spacing: -.045em;
 }
 .footer__menu a { margin-left: -.0675em; transition: opacity .3s; }
 .footer__menu:hover a { opacity: .25; }
 .footer__menu:hover a:hover { opacity: 1; }
-.footer__consult { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: var(--gutter) 0 0 var(--gutter); }
+.footer__consult { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding-top: 24px; }
 .footer__consult-copy { margin: 0; max-width: 40ch; }
-.footer__box:first-child .footer__label, .footer__box:first-child .footer__menu { padding-left: 0; }
-.footer__box:last-child .footer__label { padding-right: 0; }
 .footer__form { display: flex; gap: 12px; }
 .footer__form input { flex: 1; min-width: 0; padding: 8px 0; background: transparent; border: 0; border-radius: 0; outline: none; color: #000; font: 700 14px/20px var(--font-mono); }
 .footer__form button { flex: none; padding: 8px 0; background: none; border: 0; cursor: pointer; color: #000; font: 700 14px/20px var(--font-mono); text-transform: uppercase; white-space: nowrap; }
 .footer__form button::before { content: '[+] '; }
+.footer__sign .footer__label { font-size: 14px; font-weight: 700; margin-bottom: clamp(12px, 1.6vw, 24px); }
 .footer__title { line-height: 0; }
 .footer__title svg { display: block; width: 100.46%; max-width: none; height: auto; margin-left: -.23%; overflow: visible; clip-path: inset(0 -2% 0 -2%); }
-.footer__base { margin-top: -.4vw; }
-.footer__tagline { width: fit-content; max-width: 100%; margin: 0; font-size: min(16px, calc((100vw - 56px) / 54)); line-height: 26px; font-weight: 700; }
 
-/* each time it comes into view: links slide in one by one, the name drops into its slot, the line fades in */
+/* each time it comes into view: links slide in one by one, the name drops into its slot */
 .footer.will-enter .footer__menu a, .footer.will-enter .footer__consult { translate: -28px 0; filter: blur(6px); opacity: 0; }
 .footer.will-enter .footer__title g { transform: translateY(-150px); }
-.footer.will-enter .footer__tagline { opacity: 0; }
 .footer.will-enter.is-in .footer__menu a, .footer.will-enter.is-in .footer__consult {
   translate: 0 0; filter: blur(0); opacity: 1;
   transition: translate .8s cubic-bezier(.2,.7,.2,1) var(--d, 0s), filter .8s ease var(--d, 0s), opacity .8s ease var(--d, 0s);
@@ -543,7 +540,6 @@ button { font-family: inherit; }
 .footer__menu--kinds a:nth-child(4) { --d: .47s; } .footer__menu--kinds a:nth-child(5) { --d: .56s; } .footer__menu--kinds a:nth-child(6) { --d: .65s; }
 .footer__consult { --d: .6s; }
 .footer.will-enter.is-in .footer__title g { transform: translateY(0); transition: transform 1s cubic-bezier(.7,0,.2,1) .2s; }
-.footer.will-enter.is-in .footer__tagline { opacity: 1; transition: opacity .8s ease .5s; }
 
 /* =========================================================================
    BAG (cart drawer) — solid white with a hairline edge
@@ -723,7 +719,7 @@ button { font-family: inherit; }
 .card__body::before { content: ''; position: absolute; inset: 0 6px 6px; border: 1px solid #000; border-top: 0; border-radius: 0 0 9px 9px; pointer-events: none; }
 .card__cut::before, .card__cut::after { width: 31px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31' height='35' viewBox='0 0 31 35'%3E%3Cpath fill='%23000' d='M0 0H1C1 5.5 5.5 10 11 10H15.5A7.5 7.5 0 0 1 15.5 25H11C5.5 25 1 29.5 1 35H0Z'/%3E%3Cpath fill='none' stroke='%23000' d='M7.5 0C7.5 2 10 3.5 13.5 3.5H15.5A14 14 0 0 1 15.5 31.5H13.5C10 31.5 7.5 33 7.5 35'/%3E%3C/svg%3E") left top / 31px 35px no-repeat; }
 
-.nav, .mobile-menu, .bag { outline: 1px solid #000; outline-offset: -6px; }
+.nav, .mobile-menu, .bag, .footer__box, .footer__sign { outline: 1px solid #000; outline-offset: -6px; }
 .controls__search { outline: 1px solid #000; outline-offset: -5px; }
 .controls__search:focus-within { outline-width: 2px; }
 
@@ -754,12 +750,11 @@ button { font-family: inherit; }
 
 @media (max-width: 820px) {
   .footer__top { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto 1fr; font-size: 12.5px; }
-  .footer__box:nth-child(2) .footer__label { padding-right: 0; }
-  .footer__label { padding-left: 12px; padding-right: 0; }
-  .footer__menu { font-size: min(24px, 5.2vw); line-height: 1.4; padding: 14px 0 0 12px; }
-  .footer__box:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #000; padding-top: 16px; }
-  .footer__box:nth-child(3) .footer__label { padding-left: 0; }
-  .footer__consult { padding: 16px 0 0; justify-content: flex-start; }
+  .footer__box { padding: 18px 14px; }
+  .footer__menu { font-size: min(22px, 4.9vw); line-height: 1.45; padding-top: 14px; }
+  .footer__box:nth-child(3) { grid-column: 1 / -1; }
+  .footer__consult { padding-top: 14px; }
+  .footer__sign { padding: 18px 14px; }
+  .footer__sign .footer__label { font-size: 12.5px; }
   .footer__form input { font-size: 16px; }
-  .footer__tagline { font-size: 16px; }
 }

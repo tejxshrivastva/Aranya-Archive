@@ -1,5 +1,5 @@
 // Turns a 3D model (.glb) into the small dot file the home page draws.
-//   node tools/make-dots.mjs <model.glb> <name>        ->  assets/dots/<name>.bin
+//   node tools/make-dots.mjs <model.glb> <name> [dots]  ->  assets/dots/<name>.bin   (30000 dots; the bonsai uses 48000)
 // (macOS: uses `sips` to open the model's colour picture.)
 // File: 10-byte header (float32 dot spacing), then 10 bytes a dot: int16 x y z, int8 normal x y z, uint8 brightness.
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const [, , file, name] = process.argv;
 if (!file || !name) { console.error('usage: node tools/make-dots.mjs <model.glb> <name>'); process.exit(1); }
-const COUNT = 60000;
+const COUNT = Number(process.argv[4]) || 30000;
 const STRETCH = 1.5;     // stored as position / STRETCH, so wide shapes can stand as tall as narrow ones (dots.js multiplies it back)
 
 const buf = fs.readFileSync(file);

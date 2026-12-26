@@ -986,6 +986,7 @@
     var content = hero && hero.querySelector('.hero__content');
     if (!content) return;
     var second = hero.querySelector('.hero__second');
+    var plants = hero.querySelectorAll('.hero__plant');
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var eased = window.scrollY, running = false;
     function clamp(v) { return Math.min(1, Math.max(0, v)); }
@@ -998,21 +999,33 @@
       var h = hero.offsetHeight;
       var q = clamp(eased / h);              // first screen -> second
       var p = clamp((eased - h) / h);        // second screen -> products
-      var gone = clamp(q * 1.15);            // plant and story
-      var rise = still ? 0 : q * h * 0.12;
+      // the first screen leaves in layers, one after another: story, then plant, then the dots rise in
+      function layer(from, to) { var t = clamp((q - from) / (to - from)); return t * t * (3 - 2 * t); }
+      var story = layer(0, 0.5), plant = layer(0.18, 0.78), dots = layer(0.42, 1);
+      var move = still ? 0 : h;
 
-      hero.style.setProperty('--po', (1 - gone).toFixed(3));
-      hero.style.setProperty('--ny', (-rise).toFixed(1) + 'px');
-      if (second) { second.style.opacity = String(q); second.style.visibility = q < 0.02 ? 'hidden' : 'visible'; }
-      hero.classList.toggle('plant-off', gone >= 0.98 || p >= 0.98);   // stop rendering the 3D plant once it is gone
+      hero.style.setProperty('--no', (1 - story).toFixed(3));
+      hero.style.setProperty('--ny', (-move * 0.05 * story).toFixed(1) + 'px');
+      hero.style.setProperty('--nb', (still ? 0 : 6 * story).toFixed(1) + 'px');
+      for (var i = 0; i < plants.length; i++) {
+        plants[i].style.setProperty('--po', (1 - plant).toFixed(3));
+        if (p === 0) {
+          plants[i].style.setProperty('--py', (-move * 0.14 * plant).toFixed(1) + 'px');
+          plants[i].style.setProperty('--ps', (1 + (still ? 0 : 0.07 * plant)).toFixed(3));
+        }
+      }
+      if (second) {
+        second.style.opacity = dots.toFixed(3);
+        second.style.visibility = dots < 0.01 ? 'hidden' : 'visible';
+        second.style.transform = 'translate3d(0,' + (move * 0.07 * (1 - dots)).toFixed(1) + 'px,0)';
+      }
+      hero.classList.toggle('plant-off', plant >= 0.98 || p >= 0.98);   // stop rendering the 3D plant once it is gone
 
       if (!still) {
         var lift = Math.min(p * h, Math.max(0, y - h) * 2);
         var fill = hero.clientWidth / content.offsetWidth - 1;
         hero.style.transform = 'translate3d(0,' + (-lift * 0.35) + 'px,0)';
         hero.style.opacity = String(1 - p);
-        hero.style.setProperty('--py', (-rise - lift * 0.4).toFixed(1) + 'px');
-        hero.style.setProperty('--ps', (1 + p * 0.14).toFixed(3));
         content.style.transform = 'translate3d(0,' + (-lift * 0.8) + 'px,0) scale(' + (1 + fill * Math.min(1, p * 2.5)) + ')';
         content.style.opacity = String(Math.max(0, 1 - p * 1.5));
       }
@@ -1032,7 +1045,7 @@
     var hero = document.querySelector('.hero'), cat = document.getElementById('catalog');
     if (!hero || !cat) return;
     var last = window.scrollY, dir = 1, snapping = false, timer = 0, owns = false, lastWheel = 0;
-    var behavior = reduceMotion ? 'auto' : 'smooth';
+    var raf = 0, gliding = false, touching = false;
     function end() { return cat.getBoundingClientRect().top + window.scrollY; }          // where the catalog starts
     function between(y) { return y > 4 && y < end() - 8 && Math.abs(y - hero.offsetHeight) > 8; }
     function next(y, d) {
@@ -1046,13 +1059,36 @@
       (function settle() {
         timer = setTimeout(function () {
           var now = window.scrollY;
-          if (Math.abs(now - prev) > 1) { prev = now; settle(); return; }
+          if (gliding || touching || Math.abs(now - prev) > 1) { prev = now; settle(); return; }
           snapping = false; last = now;
           if (between(now)) go(next(now, dir));                  // a flick stopped half way: finish the move
         }, 140);
       })();
     }
-    function go(top) { hold(); window.scrollTo({ top: top, behavior: behavior }); }
+    function stop() { cancelAnimationFrame(raf); gliding = false; }
+    function go(top) {                                           // an unhurried glide, easing in and out
+      hold(); stop();
+      if (reduceMotion) { window.scrollTo({ top: top, behavior: 'instant' }); return; }
+      var from = window.scrollY, screen = hero.offsetHeight, start = null;
+      var full = Math.max(from, top) <= screen + 8 ? 1700 : 1200;       // first screen <-> second is the slow one
+      var ms = Math.max(500, full * Math.min(1, Math.abs(top - from) / screen));
+      gliding = true;
+      raf = requestAnimationFrame(function move(now) {
+        if (start === null) start = now;
+        var t = Math.min(1, (now - start) / ms);
+        window.scrollTo({ top: from + (top - from) * (1 - Math.cos(Math.PI * t)) / 2, behavior: 'instant' });
+        if (t < 1) raf = requestAnimationFrame(move); else gliding = false;
+      });
+    }
+    // a finger on the glass is in charge: the glide waits until it lifts
+    window.addEventListener('touchstart', function () { touching = true; stop(); }, { passive: true });
+    function lift(e) {
+      if (e.touches.length) return;
+      touching = false;
+      if (between(window.scrollY)) go(next(window.scrollY, dir));
+    }
+    window.addEventListener('touchend', lift, { passive: true });
+    window.addEventListener('touchcancel', lift, { passive: true });
 
     // mouse wheel / trackpad: one gesture moves exactly one screen (its momentum is swallowed)
     if (!/[?&](place|text)(=|&|$)/.test(location.search)) window.addEventListener('wheel', function (e) {
@@ -1062,8 +1098,8 @@
       if (now - lastWheel > 180) owns = false;
       lastWheel = now;
       if (owns || snapping) { e.preventDefault(); return; }
-      var y = window.scrollY, d = e.deltaY > 0 ? 1 : -1, stop = end();
-      if (!(d > 0 ? y < stop - 8 : y > 4 && y <= stop + 8)) return;
+      var y = window.scrollY, d = e.deltaY > 0 ? 1 : -1, limit = end();
+      if (!(d > 0 ? y < limit - 8 : y > 4 && y <= limit + 8)) return;
       e.preventDefault();
       if (Math.abs(e.deltaY) < 4) return;
       owns = true; dir = d;
@@ -1076,12 +1112,12 @@
       last = y;
       if (!moved) return;
       dir = moved > 0 ? 1 : -1;
-      if (!snapping && between(y)) go(next(y, dir));
+      if (!snapping && !touching && between(y)) go(next(y, dir));
     }, { passive: true });
 
     // a link straight to the products (or back to the top) is not to be stopped at the second screen
     document.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('a[href$="#catalog"], a[href="#top"]')) hold();
+      if (e.target.closest && e.target.closest('a[href$="#catalog"], a[href="#top"]')) { stop(); hold(); }
     });
     if (location.hash) hold();
   }

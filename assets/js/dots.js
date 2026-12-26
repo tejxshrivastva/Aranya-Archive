@@ -1,6 +1,7 @@
 /* Second screen of the home page: a wide scatter of black dots gathers into a figure, holds, bursts
    apart again and gathers into the next one, one for each page link.
    The cursor blows through the dots like wind. Drag to turn the figure.
+   The page link of the figure on screen is lit; pointing at another link calls up its figure.
    The dot files in assets/dots are made from 3D models by tools/make-dots.mjs. */
 (function () {
   var hero = document.querySelector('.hero');
@@ -11,6 +12,8 @@
   var SHAPES = ['botanicals', 'seeds', 'vessels', 'pedestals', 'care'];
   var FORM = 3.4, HOLD = 4.0, BREAK = 2.8, DRIFT = 1.4;   // seconds: gather, rest, burst, swirl
   var SWAY = 0.35;                                    // how far the figure turns to each side, radians
+  var TALL = { vessels: 0.78, pedestals: 0.78 };      // the narrow ones are held shorter so they don't tower over the rest
+  var TONE = { botanicals: 1 };                       // shade by the model's own colours, so leaves, trunk and pot separate
   var GUSTS = 16;                                     // how much of the cursor's path keeps blowing
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var small = window.matchMedia('(max-width: 820px)').matches;
@@ -26,9 +29,9 @@
   var VERT = [
     '#version 300 es',
     'in vec3 aPos; in vec4 aNrm; in float aLum;',
-    'uniform float uLoose, uYaw, uTime, uSpacing;',                                        // uLoose: 0 = the figure, 1 = spread out
+    'uniform float uLoose, uYaw, uTime, uSpacing, uTone;',                                        // uLoose: 0 = the figure, 1 = spread out
     'uniform vec2 uRes, uCentre, uShift; uniform float uScale, uDpr; uniform bool uDepthPass;',
-    'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach;',   // gusts: x y strength
+    'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach, uPuff;',   // gusts: x y strength
     'out float vDark, vFade;',
     'float hash(uint n) {',                                                               // a random 0..1 of its own for every dot
     '  n = n * 747796405u + 2891336453u; n = ((n >> ((n >> 28u) + 4u)) ^ n) * 277803737u;',
@@ -63,19 +66,21 @@
     '  float light = max(dot(n, normalize(vec3(-0.55, 0.65, 0.55))), 0.0);',
     '  float rim = 1.0 - abs(n.z);',
     '  float dark = clamp(0.08 + (1.0 - light) * 0.5 + (1.0 - aLum) * 0.42 + rim * rim * rim * 0.55, 0.0, 1.0);',
-    '  vDark = dark; vFade = mix(1.0, hash(id + 9u) < 0.5 ? 0.85 : 0.0, k);',
+    '  dark = mix(dark, clamp((1.0 - aLum) * 0.68 + (1.0 - light) * 0.2 + rim * rim * rim * 0.3, 0.0, 1.0), uTone);',
+    '  vDark = dark; vFade = mix(1.0, hash(id + 9u) < 0.7 ? 0.85 : 0.0, k);',
     '  float gap = uSpacing * uScale * persp;',                                              // px between neighbouring dots
-    '  float size = mix(max(gap * (0.42 + 0.95 * dark), 1.0), uDpr * (0.8 + 1.1 * g), k);',
+    '  float size = mix(max(gap * (mix(0.48, 0.26, uTone) + mix(0.98, 1.3, uTone) * dark) * (1.0 + p.z * 0.22), 1.0), uDpr * (1.3 + 1.8 * g), k);',
     '  if (n.z < -0.18) size *= smoothstep(0.0, 0.2, k);',                                    // inner walls and backs
-    '  if (uDepthPass) { size = k < 0.02 ? gap * 2.3 : 0.0; z += 0.018; }',                   // hides the dots on the far side
+    '  if (uDepthPass) { size = k < 0.02 ? gap * 2.3 : 0.0; z += 0.024; }',                   // hides the dots on the far side
     '  vec2 jitter = vec2(hash(id + 7u), hash(id + 11u)) * 2.0 - 1.0;',
     '  vec2 blow = vec2(0.0); float total = 0.0;',
     '  for (int i = 0; i < ' + GUSTS + '; i++) {',
     '    if (uWind[i].z < 0.002) continue;',
     '    vec2 d = px - uWind[i].xy; float w = uWind[i].z * exp(-dot(d, d) / (uReach * uReach));',
-    '    blow += w * (normalize(d + 0.001) * uReach * 0.7 + jitter * uReach * 2.3 + uWindMove[i]); total += w;',
+    '    blow += w * (normalize(d + 0.001) * uReach * 0.4 + jitter * uReach * 0.9 + uWindMove[i] * 0.45); total += w;',
     '  }',
-    '  float light_ = hash(id + 13u); blow *= (0.15 + 2.0 * light_ * light_) / max(1.0, total);',
+    '  float light_ = hash(id + 13u); blow *= (0.2 + 1.3 * light_ * light_) / max(1.0, total);',
+    '  blow += jitter * uPuff * uReach * 0.8 * (0.25 + hash(id + 19u));',
     '  float gust = length(blow) / uReach;',
     '  if (!uDepthPass) { px += blow; size *= 1.0 - 0.3 * min(gust, 1.0); vFade *= 1.0 - 0.3 * min(gust, 1.0); }',
     '  gl_PointSize = size;',
@@ -108,7 +113,7 @@
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(program)); return; }
   gl.useProgram(program);
   var U = {}, A = {};
-  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uDepthPass']
+  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uTone', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uPuff', 'uDepthPass']
     .forEach(function (k) { U[k] = gl.getUniformLocation(program, k); });
   ['aPos', 'aNrm', 'aLum'].forEach(function (k) {
     A[k] = gl.getAttribLocation(program, k);
@@ -121,7 +126,7 @@
   var shapes = [];
   function load(i) {
     if (i >= SHAPES.length) return;
-    fetch('assets/dots/' + SHAPES[i] + '.bin?v=2')
+    fetch('assets/dots/' + SHAPES[i] + '.bin?v=3')
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(function (data) {
         var buffer = gl.createBuffer();
@@ -186,7 +191,7 @@
   var cursor = { x: 0, y: 0, vx: 0, vy: 0, on: false, strength: 0 };
   var trail = [];
   var wind = new Float32Array(GUSTS * 3), windMove = new Float32Array(GUSTS * 2);
-  function reach() { return box.gust * 0.3; }
+  function reach() { return box.gust * 0.22; }
   hero.addEventListener('pointermove', function (e) {
     var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (cursor.on) {
@@ -231,22 +236,46 @@
   ['pointerup', 'pointercancel'].forEach(function (k) { canvas.addEventListener(k, function () { held = false; }); });
 
   /* ---------- play ---------- */
-  var index = 0, clock = 0, previous = 0, running = false;
+  var index = 0, mode = 'form', scatter = 1, timer = 0, speed = 1, wanted = null, age = 0, previous = 0, running = false;
+  var links = hero.querySelectorAll('.hero__menu a');   // same order as SHAPES
   function showing() { return layer.style.visibility === 'visible' && !document.hidden && hero.style.opacity !== '0'; }
   function smooth(t) { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); }
+  function light(name) {                               // the figure's page link stands out, the others step back
+    var on = !!name && parseFloat(layer.style.opacity) > 0.5;
+    hero.classList.toggle('dots-on', on);
+    for (var i = 0; i < links.length; i++) links[i].classList.toggle('is-on', SHAPES[i] === name);
+  }
+  function step(dt) {
+    var target = -1;
+    for (var i = 0; i < shapes.length; i++) if (shapes[i].name === wanted) target = i;
+    if (target >= 0 && target !== index && mode !== 'drift') { if (mode !== 'break') mode = 'break'; speed = 3; }
+    if (target === index && (mode === 'break' || mode === 'drift')) { mode = 'form'; speed = 3; }
+
+    if (mode === 'form') {
+      scatter -= dt * speed / FORM;
+      if (scatter <= 0) { scatter = 0; mode = 'hold'; timer = 0; speed = 1; }
+    } else if (mode === 'hold') {
+      timer += dt;
+      if (timer >= HOLD && target < 0) mode = 'break';
+    } else if (mode === 'break') {
+      scatter += dt * speed / BREAK;
+      if (scatter >= 1) { scatter = 1; mode = 'drift'; timer = 0; }
+    } else {
+      timer += dt * speed * speed;                     // the change happens while the dots are spread
+      if (timer >= DRIFT) { index = target >= 0 ? target : (index + 1) % shapes.length; mode = 'form'; }
+    }
+  }
   function frame(now) {
-    if (!showing()) { running = false; return; }
+    if (!showing()) { running = false; light(null); return; }
     var dt = Math.min(0.1, (now - previous) / 1000 || 0);
     previous = now;
-    if (!held) { clock += dt; spin += velocity; velocity *= 0.92; spin *= 0.985; }
+    if (!held) { spin += velocity; velocity *= 0.92; spin *= 0.985; step(dt); }
 
-    var cycle = FORM + HOLD + BREAK + DRIFT;
-    if (clock >= cycle) { clock -= cycle; index = (index + 1) % shapes.length; }   // the change happens inside the swirl
     var shape = shapes[index % shapes.length];
     canvas.dataset.shape = shape.name;
-    var loose = clock < FORM ? 1 - smooth(clock / FORM) : smooth((clock - FORM - HOLD) / BREAK);
-    if (still) loose = 0;
-
+    light(shape.name);
+    var loose = still ? 0 : smooth(scatter);
+    age += dt;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -255,15 +284,17 @@
     gl.uniform1f(U.uTime, now / 1000);
     gl.uniform1f(U.uYaw, spin + (still ? 0 : Math.sin(now / 1000 * 0.3) * SWAY));
     gl.uniform1f(U.uSpacing, shape.spacing);
+    gl.uniform1f(U.uTone, TONE[shape.name] || 0);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform2f(U.uCentre, box.x * box.dpr, box.y * box.dpr);
-    var fit = Math.min(2 * box.halfW / shape.size[0], 2 * box.halfH / shape.size[1]);   // screen px per model unit
+    var fit = Math.min(2 * box.halfW / shape.size[0], 2 * box.halfH * (TALL[shape.name] || 1) / shape.size[1]);   // screen px per model unit
     gl.uniform2f(U.uShift, shape.shift[0], shape.shift[1]);
     gl.uniform1f(U.uScale, fit * box.dpr);
     blow(dt);
     gl.uniform3fv(U.uWind, wind);
     gl.uniform2fv(U.uWindMove, windMove);
     gl.uniform1f(U.uReach, reach() * box.dpr);
+    gl.uniform1f(U.uPuff, still ? 0 : 1 - smooth(age / 1.8));
     gl.uniform1f(U.uDpr, box.dpr);
 
     gl.colorMask(false, false, false, false); gl.depthMask(true); gl.disable(gl.BLEND);
@@ -286,10 +317,14 @@
   var was = false;
   new MutationObserver(function () {
     var is = showing();
-    if (is && !was) { index = 0; clock = 0; spin = 0; velocity = 0; }
+    if (is && !was) { index = 0; mode = 'form'; scatter = 0; age = 0; speed = 1; wanted = null; spin = 0; velocity = 0; }
     was = is;
-    if (is) start();
+    if (is) start(); else light(null);
   }).observe(layer, { attributes: true, attributeFilter: ['style'] });
+  Array.prototype.forEach.call(links, function (link, i) {
+    link.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') wanted = SHAPES[i]; });
+    link.addEventListener('pointerleave', function () { wanted = null; });
+  });
   document.addEventListener('visibilitychange', start);
   window.addEventListener('scroll', start, { passive: true });
   window.addEventListener('resize', function () { layout(); start(); });

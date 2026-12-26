@@ -1,5 +1,6 @@
-/* Second screen of the home page: a loose swirl of black dots gathers into a figure, holds, bursts
-   back into the swirl and gathers into the next one, one for each page link. Drag it to turn it.
+/* Second screen of the home page: a wide scatter of black dots gathers into a figure, holds, bursts
+   apart again and gathers into the next one, one for each page link.
+   The cursor blows through the dots like wind. Drag to turn the figure.
    The dot files in assets/dots are made from 3D models by tools/make-dots.mjs. */
 (function () {
   var hero = document.querySelector('.hero');
@@ -8,7 +9,9 @@
 
   /* in the order of the page links */
   var SHAPES = ['botanicals', 'seeds', 'vessels', 'pedestals', 'care'];
-  var FORM = 1.6, HOLD = 3.0, BREAK = 1.1, DRIFT = 0.7;   // seconds: gather, rest, burst, swirl
+  var FORM = 3.4, HOLD = 4.0, BREAK = 2.8, DRIFT = 1.4;   // seconds: gather, rest, burst, swirl
+  var SWAY = 0.35;                                    // how far the figure turns to each side, radians
+  var GUSTS = 16;                                     // how much of the cursor's path keeps blowing
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var small = window.matchMedia('(max-width: 820px)').matches;
 
@@ -23,8 +26,9 @@
   var VERT = [
     '#version 300 es',
     'in vec3 aPos; in vec4 aNrm; in float aLum;',
-    'uniform float uLoose, uYaw, uTime, uSpacing;',                                        // uLoose: 0 = the figure, 1 = the swirl
-    'uniform vec2 uRes, uCentre; uniform float uScale, uDpr; uniform bool uDepthPass;',
+    'uniform float uLoose, uYaw, uTime, uSpacing;',                                        // uLoose: 0 = the figure, 1 = spread out
+    'uniform vec2 uRes, uCentre, uShift; uniform float uScale, uDpr; uniform bool uDepthPass;',
+    'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach;',   // gusts: x y strength
     'out float vDark, vFade;',
     'float hash(uint n) {',                                                               // a random 0..1 of its own for every dot
     '  n = n * 747796405u + 2891336453u; n = ((n >> ((n >> 28u) + 4u)) ^ n) * 277803737u;',
@@ -33,28 +37,47 @@
     'void main() {',
     '  uint id = uint(gl_VertexID) * 4u; float h = hash(id), g = hash(id + 1u), j = hash(id + 2u);',
     '  float k = clamp(uLoose * 1.45 - h * 0.45, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k);',   // each dot comes and goes in its own time
-    // the swirl: every dot circles the middle at its own pace and wobbles on the way
-    '  float up = g * 2.0 - 1.0, around = j * 6.2831853 + uTime * (0.5 + h * 1.3);',
-    '  float out_ = pow(hash(id + 3u), 0.28) * sqrt(1.0 - up * up * 0.8);',
-    '  vec3 loose = vec3(cos(around) * out_ * 1.25, up * 0.95, sin(around) * out_ * 0.8);',
-    '  loose += 0.24 * vec3(sin(uTime * 2.1 + h * 40.0 + up * 5.0), sin(uTime * 1.7 + g * 40.0 + around), cos(uTime * 1.9 + j * 40.0));',
     '  float c = cos(uYaw), s = sin(uYaw), tc = cos(0.14), ts = sin(0.14);',                // slight look from above
     '  mat3 turn = mat3(c, 0.0, -s,  0.0, 1.0, 0.0,  s, 0.0, c);',
     '  mat3 tip = mat3(1.0, 0.0, 0.0,  0.0, tc, ts,  0.0, -ts, tc);',
     '  vec3 n = tip * turn * normalize(aNrm.xyz + 1e-4);',
-    '  vec3 p = mix(tip * turn * (aPos * 1.5), loose, k);',
-    '  p += sin(k * 3.14159265) * 0.3 * vec3(sin(h * 30.0), cos(g * 30.0), sin(j * 30.0));',  // scatter on the way
+    '  vec3 p = tip * turn * (aPos * 1.5); p.xy += uShift;',
     '  float persp = 4.0 / (4.0 - p.z);',
     '  vec2 px = uCentre + vec2(p.x, -p.y) * uScale * persp;',
+    // not formed: loose drifts over the whole screen, thick in places and thin in others
+    '  vec2 home = vec2(hash(id + 3u), hash(id + 5u));',
+    '  vec2 away = home * uRes * 1.08 - uRes * 0.04;',                                      // one in five: a thin dusting everywhere
+    '  if (hash(id + 15u) > 0.22) {',                                                        // the rest gather loosely in a few places
+    '    vec3 drifts[7] = vec3[7](vec3(0.14, 0.34, 0.13), vec3(0.33, 0.70, 0.19), vec3(0.50, 0.20, 0.09), vec3(0.66, 0.46, 0.24),',
+    '                             vec3(0.87, 0.22, 0.11), vec3(0.85, 0.76, 0.16), vec3(0.09, 0.84, 0.08));',   // x, y, spread
+    '    int c = int(hash(id + 17u) * 6.999);',
+    '    float far = drifts[c].z * 0.7 * sqrt(-2.0 * log(max(home.x, 0.0005))), turn_ = home.y * 6.2831853 + uTime * 0.05;',
+    '    vec2 wander = 0.045 * vec2(sin(uTime * 0.17 + float(c) * 2.3), cos(uTime * 0.13 + float(c) * 1.7));',
+    '    away = (drifts[c].xy + wander) * uRes + far * uRes.y * vec2(cos(turn_) * 1.35, sin(turn_) * 0.8);',
+    '  }',
+    '  away += 0.05 * uRes.y * vec2(sin(away.y / uRes.y * 9.0 + uTime * 0.3), sin(away.x / uRes.y * 7.0 - uTime * 0.24));',   // soft folds, like smoke
+    '  away += 16.0 * uDpr * vec2(sin(uTime * 0.42 + h * 40.0), cos(uTime * 0.36 + g * 40.0));',
+    '  vec2 path = away - px;',
+    '  px = mix(px, away, k) + vec2(-path.y, path.x) * sin(k * 3.14159265) * (j - 0.5) * 0.28;',   // they arrive on curved paths
     '  float z = -p.z * 0.4;',
     '  float light = max(dot(n, normalize(vec3(-0.55, 0.65, 0.55))), 0.0);',
     '  float rim = 1.0 - abs(n.z);',
     '  float dark = clamp(0.08 + (1.0 - light) * 0.5 + (1.0 - aLum) * 0.42 + rim * rim * rim * 0.55, 0.0, 1.0);',
-    '  vDark = dark; vFade = mix(1.0, 0.8, k);',
+    '  vDark = dark; vFade = mix(1.0, hash(id + 9u) < 0.5 ? 0.85 : 0.0, k);',
     '  float gap = uSpacing * uScale * persp;',                                              // px between neighbouring dots
     '  float size = mix(max(gap * (0.42 + 0.95 * dark), 1.0), uDpr * (0.8 + 1.1 * g), k);',
     '  if (n.z < -0.18) size *= smoothstep(0.0, 0.2, k);',                                    // inner walls and backs
     '  if (uDepthPass) { size = k < 0.02 ? gap * 2.3 : 0.0; z += 0.018; }',                   // hides the dots on the far side
+    '  vec2 jitter = vec2(hash(id + 7u), hash(id + 11u)) * 2.0 - 1.0;',
+    '  vec2 blow = vec2(0.0); float total = 0.0;',
+    '  for (int i = 0; i < ' + GUSTS + '; i++) {',
+    '    if (uWind[i].z < 0.002) continue;',
+    '    vec2 d = px - uWind[i].xy; float w = uWind[i].z * exp(-dot(d, d) / (uReach * uReach));',
+    '    blow += w * (normalize(d + 0.001) * uReach * 0.7 + jitter * uReach * 2.3 + uWindMove[i]); total += w;',
+    '  }',
+    '  float light_ = hash(id + 13u); blow *= (0.15 + 2.0 * light_ * light_) / max(1.0, total);',
+    '  float gust = length(blow) / uReach;',
+    '  if (!uDepthPass) { px += blow; size *= 1.0 - 0.3 * min(gust, 1.0); vFade *= 1.0 - 0.3 * min(gust, 1.0); }',
     '  gl_PointSize = size;',
     '  gl_Position = vec4(px.x / uRes.x * 2.0 - 1.0, 1.0 - px.y / uRes.y * 2.0, z, 1.0);',
     '  if (size < 0.05) gl_Position = vec4(2.0, 2.0, 0.0, 1.0);',
@@ -85,7 +108,7 @@
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(program)); return; }
   gl.useProgram(program);
   var U = {}, A = {};
-  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uRes', 'uCentre', 'uScale', 'uDpr', 'uDepthPass']
+  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uDepthPass']
     .forEach(function (k) { U[k] = gl.getUniformLocation(program, k); });
   ['aPos', 'aNrm', 'aLum'].forEach(function (k) {
     A[k] = gl.getAttribLocation(program, k);
@@ -105,12 +128,34 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
         var step = small ? 2 : 1;                     // phones draw every other dot
-        shapes.push({ name: SHAPES[i], buffer: buffer, step: step, count: Math.floor((data.byteLength - 10) / 10 / step),
-                      spacing: new DataView(data).getFloat32(0, true) * (small ? 1.35 : 1) });
+        var count = Math.floor((data.byteLength - 10) / 10 / step);
+        var shape = { name: SHAPES[i], buffer: buffer, step: step, count: count,
+                      spacing: new DataView(data).getFloat32(0, true) * (small ? 1.35 : 1) };
+        measure(shape, new DataView(data));
+        shapes.push(shape);
         start();
       })
       .catch(function (e) { console.warn('dots: ' + SHAPES[i], e); })
       .then(function () { load(i + 1); });
+  }
+
+  /* the room a figure takes on screen while it sways, so each one can fill the same box */
+  function measure(shape, view) {
+    var minX = 9, maxX = -9, minY = 9, maxY = -9, tc = Math.cos(0.14), ts = Math.sin(0.14);
+    [-SWAY, 0, SWAY].forEach(function (yaw) {
+      var c = Math.cos(yaw), s = Math.sin(yaw);
+      for (var i = 0; i < shape.count; i += 3) {
+        var o = 10 + i * shape.step * 10, k = 1.5 / 32767;
+        var x = view.getInt16(o, true) * k, y = view.getInt16(o + 2, true) * k, z = view.getInt16(o + 4, true) * k;
+        var x1 = c * x + s * z, z1 = c * z - s * x;
+        var persp = 4 / (4 - (ts * y + tc * z1));
+        var px = x1 * persp, py = (tc * y - ts * z1) * persp;
+        if (px < minX) minX = px; if (px > maxX) maxX = px;
+        if (py < minY) minY = py; if (py > maxY) maxY = py;
+      }
+    });
+    shape.shift = [-(minX + maxX) / 2, -(minY + maxY) / 2];
+    shape.size = [maxX - minX, maxY - minY];
   }
 
   function point(shape) {
@@ -121,26 +166,61 @@
     gl.vertexAttribPointer(A.aLum, 1, gl.UNSIGNED_BYTE, true, stride, 19);
   }
 
-  /* ---------- where it stands: the spot the story and the plant fill on the first screen ---------- */
-  var box = { w: 0, h: 0, x: 0, y: 0, r: 0, dpr: 1 };
+  /* ---------- where it stands: exactly where the plant stands on the first screen ----------
+     Centre (x from the left, y from the bottom) and half width / height, all in page widths,
+     measured off the plant drawn by hero3d.js. */
+  var PLACE = small ? { x: 0.603, y: 0.747, halfW: 0.365, halfH: 0.429 }
+                    : { x: 0.667, y: 0.271, halfW: 0.204, halfH: 0.233 };
+  var box = { w: 0, h: 0, x: 0, y: 0, halfW: 0, halfH: 0, gust: 0, dpr: 1 };
   function layout() {
     var w = hero.clientWidth, h = hero.clientHeight;
-    var content = hero.querySelector('.hero__content'), menu = hero.querySelector('.hero__menu');
-    var gutter = menu.offsetLeft;
-    var top = small ? menu.offsetTop + menu.offsetHeight : gutter;
-    var bottom = content.offsetTop - gutter;
     box.dpr = Math.min(window.devicePixelRatio || 1, 2);
     box.w = w; box.h = h;
-    box.x = w * (small ? 0.5 : 0.605);      // the middle of the story's column
-    box.y = (top + bottom) / 2;
-    box.r = Math.max(60, Math.min((bottom - top) / 2, w * (small ? 0.42 : 0.3))) * 0.9;
+    box.x = w * PLACE.x; box.y = h - w * PLACE.y;
+    box.halfW = w * PLACE.halfW; box.halfH = w * PLACE.halfH;
+    box.gust = Math.min(box.halfH, box.halfW * 1.05);
     canvas.width = Math.round(w * box.dpr); canvas.height = Math.round(h * box.dpr);
+  }
+
+  /* ---------- wind: the cursor, and the path it just took, push the dots ---------- */
+  var cursor = { x: 0, y: 0, vx: 0, vy: 0, on: false, strength: 0 };
+  var trail = [];
+  var wind = new Float32Array(GUSTS * 3), windMove = new Float32Array(GUSTS * 2);
+  function reach() { return box.gust * 0.3; }
+  hero.addEventListener('pointermove', function (e) {
+    var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (cursor.on) {
+      cursor.vx += ((x - cursor.x) * 2.6 - cursor.vx) * 0.5;
+      cursor.vy += ((y - cursor.y) * 2.6 - cursor.vy) * 0.5;
+    }
+    cursor.x = x; cursor.y = y; cursor.on = true;
+    var last = trail[0];
+    if (!last || Math.hypot(x - last.x, y - last.y) > reach() * 0.45) {
+      var fast = Math.hypot(cursor.vx, cursor.vy), most = reach() * 1.6, cut = fast > most ? most / fast : 1;
+      trail.unshift({ x: x, y: y, vx: cursor.vx * cut, vy: cursor.vy * cut, age: 0 });
+      trail.length = Math.min(trail.length, GUSTS - 1);
+    }
+  });
+  ['pointerleave', 'pointercancel'].forEach(function (k) { hero.addEventListener(k, function () { cursor.on = false; }); });
+  function blow(dt) {
+    cursor.strength += ((cursor.on && !still ? 1 : 0) - cursor.strength) * Math.min(1, dt * 5);
+    cursor.vx *= 0.9; cursor.vy *= 0.9;
+    wind.fill(0); windMove.fill(0);
+    wind.set([cursor.x * box.dpr, cursor.y * box.dpr, cursor.strength], 0);
+    trail.forEach(function (g, i) {
+      g.age += dt;
+      var s = still ? 0 : Math.min(1, 0.4 + g.age / 0.15) * Math.exp(-g.age / 0.7);
+      wind.set([g.x * box.dpr, g.y * box.dpr, s], (i + 1) * 3);
+      var drift = 1 + g.age * 1.2;                     // a gust keeps carrying its dots a little further
+      windMove.set([g.vx * drift * box.dpr, g.vy * drift * box.dpr], (i + 1) * 2);
+    });
+    while (trail.length && trail[trail.length - 1].age > 2.6) trail.pop();
   }
 
   /* ---------- drag to turn ---------- */
   var spin = 0, velocity = 0, held = false, lastX = 0;
   canvas.addEventListener('pointerdown', function (e) {
-    if (Math.hypot(e.offsetX - box.x, e.offsetY - box.y) > box.r * 1.15) return;
+    if (Math.abs(e.offsetX - box.x) > box.halfW * 1.1 || Math.abs(e.offsetY - box.y) > box.halfH * 1.1) return;
     held = true; lastX = e.clientX; velocity = 0;
     canvas.setPointerCapture(e.pointerId);
   });
@@ -153,7 +233,7 @@
   /* ---------- play ---------- */
   var index = 0, clock = 0, previous = 0, running = false;
   function showing() { return layer.style.visibility === 'visible' && !document.hidden && hero.style.opacity !== '0'; }
-  function smooth(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+  function smooth(t) { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); }
   function frame(now) {
     if (!showing()) { running = false; return; }
     var dt = Math.min(0.1, (now - previous) / 1000 || 0);
@@ -173,11 +253,17 @@
     point(shape);
     gl.uniform1f(U.uLoose, loose);
     gl.uniform1f(U.uTime, now / 1000);
-    gl.uniform1f(U.uYaw, spin + (still ? 0 : Math.sin(now / 1000 * 0.45) * 0.45));
+    gl.uniform1f(U.uYaw, spin + (still ? 0 : Math.sin(now / 1000 * 0.3) * SWAY));
     gl.uniform1f(U.uSpacing, shape.spacing);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform2f(U.uCentre, box.x * box.dpr, box.y * box.dpr);
-    gl.uniform1f(U.uScale, box.r * box.dpr);
+    var fit = Math.min(2 * box.halfW / shape.size[0], 2 * box.halfH / shape.size[1]);   // screen px per model unit
+    gl.uniform2f(U.uShift, shape.shift[0], shape.shift[1]);
+    gl.uniform1f(U.uScale, fit * box.dpr);
+    blow(dt);
+    gl.uniform3fv(U.uWind, wind);
+    gl.uniform2fv(U.uWindMove, windMove);
+    gl.uniform1f(U.uReach, reach() * box.dpr);
     gl.uniform1f(U.uDpr, box.dpr);
 
     gl.colorMask(false, false, false, false); gl.depthMask(true); gl.disable(gl.BLEND);
@@ -208,9 +294,6 @@
   window.addEventListener('scroll', start, { passive: true });
   window.addEventListener('resize', function () { layout(); start(); });
 
-  function begin() {
-    layout(); load(0);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-  }
+  function begin() { layout(); load(0); }
   if (document.readyState === 'complete') begin(); else window.addEventListener('load', begin);
 })();

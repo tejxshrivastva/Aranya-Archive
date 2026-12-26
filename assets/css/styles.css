@@ -495,7 +495,7 @@ button { font-family: inherit; }
    FOOTER — one plain white block
    ========================================================================= */
 /* The last screen: the same white tickets with the thin inner line as the header and product cards,
-   on the black page: one for each labelled column and one for the name. */
+   on the black page, one for each labelled column; the name stands in white under them. */
 .footer {
   position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; background: var(--ground); color: #000000; overflow: hidden;
   display: flex; flex-direction: column; gap: var(--gutter); padding: var(--gutter); font-family: var(--font-mono);
@@ -505,8 +505,7 @@ button { font-family: inherit; }
   font-size: 14px; line-height: 26px; font-weight: 700;
 }
 .footer__box { display: flex; flex-direction: column; min-width: 0; padding: 24px; }
-.footer__box, .footer__sign { background: #ffffff; border-radius: var(--ticket-r); }
-.footer__sign { padding: clamp(20px, 2vw, 28px) 24px; }
+.footer__box { background: #ffffff; border-radius: var(--ticket-r); }
 .footer__label { line-height: 20px; text-transform: uppercase; }
 .footer__label::before { content: '['; } .footer__label::after { content: ']'; }
 .footer__menu {
@@ -522,8 +521,8 @@ button { font-family: inherit; }
 .footer__form input { flex: 1; min-width: 0; padding: 8px 0; background: transparent; border: 0; border-radius: 0; outline: none; color: #000; font: 700 14px/20px var(--font-mono); }
 .footer__form button { flex: none; padding: 8px 0; background: none; border: 0; cursor: pointer; color: #000; font: 700 14px/20px var(--font-mono); text-transform: uppercase; white-space: nowrap; }
 .footer__form button::before { content: '[+] '; }
-.footer__sign .footer__label { font-size: 14px; font-weight: 700; margin-bottom: clamp(12px, 1.6vw, 24px); }
 .footer__title { line-height: 0; }
+.footer .footer__title text, .footer .footer__title rect { fill: #ffffff; stroke: #ffffff; }   /* white, straight on the black */
 .footer__title svg { display: block; width: 100.46%; max-width: none; height: auto; margin-left: -.23%; overflow: visible; clip-path: inset(0 -2% 0 -2%); }
 
 /* each time it comes into view: links slide in one by one, the name drops into its slot */
@@ -719,7 +718,7 @@ button { font-family: inherit; }
 .card__body::before { content: ''; position: absolute; inset: 0 6px 6px; border: 1px solid #000; border-top: 0; border-radius: 0 0 9px 9px; pointer-events: none; }
 .card__cut::before, .card__cut::after { width: 31px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31' height='35' viewBox='0 0 31 35'%3E%3Cpath fill='%23000' d='M0 0H1C1 5.5 5.5 10 11 10H15.5A7.5 7.5 0 0 1 15.5 25H11C5.5 25 1 29.5 1 35H0Z'/%3E%3Cpath fill='none' stroke='%23000' d='M7.5 0C7.5 2 10 3.5 13.5 3.5H15.5A14 14 0 0 1 15.5 31.5H13.5C10 31.5 7.5 33 7.5 35'/%3E%3C/svg%3E") left top / 31px 35px no-repeat; }
 
-.nav, .mobile-menu, .bag, .footer__box, .footer__sign { outline: 1px solid #000; outline-offset: -6px; }
+.nav, .mobile-menu, .bag, .footer__box { outline: 1px solid #000; outline-offset: -6px; }
 .controls__search { outline: 1px solid #000; outline-offset: -5px; }
 .controls__search:focus-within { outline-width: 2px; }
 
@@ -754,7 +753,5 @@ button { font-family: inherit; }
   .footer__menu { font-size: min(22px, 4.9vw); line-height: 1.45; padding-top: 14px; }
   .footer__box:nth-child(3) { grid-column: 1 / -1; }
   .footer__consult { padding-top: 14px; }
-  .footer__sign { padding: 18px 14px; }
-  .footer__sign .footer__label { font-size: 12.5px; }
   .footer__form input { font-size: 16px; }
 }

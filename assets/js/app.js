@@ -487,45 +487,31 @@
     return s;
   }
 
+  var WATER_LINE = ['', 'Water sparingly', 'Water weekly', 'Keep moist'];
+  var ADD_LABEL = '[+] Add to bag', ADDED_LABEL = '[\u2713] Added';
+
   function cardHTML(it) {
-    it.lightMeter = it.hasCare ? meter(it.light) : ''; it.waterMeter = it.hasCare ? meter(it.water) : '';
     var isWished = !!wishlist[it.id];
     var isAdded = !!added[it.id];
+    /* scale each cut-out by what is visible in it, so every plant fills its ticket and stands on the same line */
     var g = GEOM[it.id] || [500, 60, 960, 500, 360, 150, 850];
-    /* visible part of the cut-out, so every plant stands the same way above its card */
-    var fit = '--vw:' + (g[6] - g[5]) / 1000 + ';--vh:' + (g[2] - g[1]) / 1000 + ';--cx:' + (g[5] + g[6]) / 2000 + ';--b:' + g[2] / 1000;
-    var care = it.hasCare ? (
-      '<div class="card__care">' +
-        '<div class="card__care-col">' +
-          '<div class="card__care-label">Light</div>' +
-          '<div class="card__care-val"><span class="card__care-meter">' + it.lightMeter + '</span><span class="card__care-text">' + esc(it.lightText) + '</span></div>' +
-        '</div>' +
-        '<div class="card__care-col">' +
-          '<div class="card__care-label">Water</div>' +
-          '<div class="card__care-val"><span class="card__care-meter">' + it.waterMeter + '</span><span class="card__care-text">' + esc(it.waterText) + '</span></div>' +
-        '</div>' +
-      '</div>'
-    ) : '';
+    var s = Math.min((it.hasCare ? 0.92 : 0.8) / ((g[6] - g[5]) / 1000), (it.hasCare ? 0.94 : 0.8) / ((g[2] - g[1]) / 1000));
+    var fit = 'width:' + (s * 100).toFixed(1) + '%;left:' + ((0.5 - (g[5] + g[6]) / 2000 * s) * 100).toFixed(1) +
+              '%;top:' + ((0.97 - g[2] / 1000 * s) * 100).toFixed(1) + '%';
 
     return '' +
     '<article class="card' + (it.hasCare ? '' : ' card--goods') + '" data-id="' + esc(it.id) + '">' +
-      '<div class="card__glass">' +
-        '<div class="card__frost"></div><div class="card__edge"></div><div class="card__streak"></div><div class="card__sheen"></div>' +
-        '<div class="card__media">' +
-          '<button class="card__wish' + (isWished ? ' is-wished' : '') + '" data-wish="' + esc(it.id) + '" aria-label="Save to wishlist" aria-pressed="' + isWished + '">' +
-            '<svg width="17" height="17" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>' +
-          '</button>' +
-          '<div class="card__plant" style="' + fit + '"><img src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div>' +
-        '</div>' +
-        '<div class="card__body">' +
-          '<div class="card__row">' +
-            '<span class="card__cat">' + esc(it.catLabel) + '</span>' +
-            '<span class="card__price">' + fINR(it.price) + '</span>' +
-          '</div>' +
-          '<h3 class="card__name">' + esc(it.name) + '</h3>' +
-          '<p class="card__desc">' + esc(it.desc) + '</p>' +
-          care +
-          '<button class="card__add' + (isAdded ? ' is-added' : '') + '" data-add="' + esc(it.id) + '">' + (isAdded ? 'Added to bag ✓' : 'Add to bag') + '</button>' +
+      '<div class="card__media"><div class="card__plant"><img style="' + fit + '" src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div></div>' +
+      '<div class="card__cut" aria-hidden="true"></div>' +
+      '<div class="card__body">' +
+        '<h3 class="card__name">' + esc(it.name) + '</h3>' +
+        '<div class="card__row"><span class="card__cat">' + esc(it.catLabel) + '</span><span class="card__price">' + fINR(it.price) + '</span></div>' +
+        '<div class="card__rule" aria-hidden="true"' + (it.hasCare ? ' style="--v:' + DOT_POS[it.light] + '"><i></i>' : '>') + '</div>' +
+        '<p class="card__desc">' + esc(it.desc) + '</p>' +
+        (it.hasCare ? '<p class="card__care">' + esc(it.lightText) + ' / ' + esc(WATER_LINE[it.water]) + '</p>' : '') +
+        '<div class="card__foot">' +
+          '<button class="card__add' + (isAdded ? ' is-added' : '') + '" data-add="' + esc(it.id) + '">' + (isAdded ? ADDED_LABEL : ADD_LABEL) + '</button>' +
+          '<button class="card__wish' + (isWished ? ' is-wished' : '') + '" data-wish="' + esc(it.id) + '" aria-label="Save to wishlist" aria-pressed="' + isWished + '"></button>' +
         '</div>' +
       '</div>' +
     '</article>';
@@ -724,7 +710,7 @@
     for (i = 0; i < els.length; i++) {
       if (els[i].getAttribute('data-add') !== sid) continue;
       els[i].classList.toggle('is-added', on);
-      els[i].textContent = on ? 'Added to bag ✓' : 'Add to bag';
+      els[i].textContent = els[i].classList.contains('card__add') ? (on ? ADDED_LABEL : ADD_LABEL) : (on ? 'Added to bag ✓' : 'Add to bag');
     }
   }
 

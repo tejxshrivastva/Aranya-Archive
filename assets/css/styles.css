@@ -715,3 +715,8 @@ button { font-family: inherit; }
 .footer__form { padding: 0 12px; border: 1px solid #000; border-radius: 8px; }
 .bag__qty button { border-color: #000; }
 .bag__remove { color: #000; }
+
+/* wished: the heart itself turns pink, the button stays white (FE0E stops phones swapping in a red emoji) */
+.card__wish::before { content: '\2661\FE0E'; }
+.card__wish.is-wished::before { content: '\2665\FE0E'; }
+.card__wish.is-wished, .card__wish.is-wished:hover { background: #fff; color: #ff6fae; }

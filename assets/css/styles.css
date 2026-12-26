@@ -520,10 +520,9 @@ button { font-family: inherit; }
 .footer__form button::before { content: '[+] '; }
 .footer__title { line-height: 0; }
 .footer__title svg { display: block; width: 100.46%; max-width: none; height: auto; margin-left: -.23%; overflow: visible; clip-path: inset(0 -2% 0 -2%); }
-.footer__base { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 24px; margin-top: -.4vw; }
-.footer__tagline, .footer__legal { margin: 0; font-size: min(16px, calc((100vw - 56px) / 54)); line-height: 26px; font-weight: 700; }
+.footer__base { margin-top: -.4vw; }
+.footer__tagline { margin: 0; font-size: min(16px, calc((100vw - 56px) / 54)); line-height: 26px; font-weight: 700; }
 .footer__tagline { width: fit-content; max-width: 100%; }
-.footer__legal { font-size: min(12.5px, calc((100vw - 56px) / 54)); }
 
 /* each time it comes into view: links slide in one by one, the name drops into its slot, the tagline types out */
 .footer.will-enter .footer__menu a, .footer.will-enter .footer__col { translate: -28px 0; filter: blur(6px); opacity: 0; }
@@ -756,7 +755,5 @@ button { font-family: inherit; }
   .footer__col { font-size: 12.5px; line-height: 26px; }
   .footer__col--consult { grid-column: 1 / -1; justify-self: stretch; }
   .footer__form input { font-size: 16px; }
-  .footer__base { display: block; }
   .footer__tagline { max-width: 34ch; font-size: 16px; text-wrap: balance; }
-  .footer__legal { margin-top: 10px; font-size: 11px; line-height: 18px; text-wrap: balance; }
 }

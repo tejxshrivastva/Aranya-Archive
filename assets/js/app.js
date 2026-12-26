@@ -862,7 +862,10 @@
         var hero = document.querySelector('.hero');
         var header = document.querySelector('.site-header');
         var cat = document.getElementById('catalog');
-        if (hero && header) header.classList.toggle('is-hidden', cat ? cat.getBoundingClientRect().top > 80 : y < hero.offsetHeight - 80);
+        var foot = document.querySelector('.footer');
+        var atFoot = !!foot && foot.getBoundingClientRect().top <= 80;        // the last screen stands on its own, like the first
+        var atTop = !!hero && (cat ? cat.getBoundingClientRect().top > 80 : y < hero.offsetHeight - 80);
+        if (header) header.classList.toggle('is-hidden', atTop || atFoot);
         ticking = false;
       });
     }
@@ -1151,7 +1154,19 @@
     });
   }
 
-  /* Newsletter / consultation form — front-end only acknowledgement */
+  /* The last screen plays its entrance each time it comes into view */
+  function initFooter() {
+    var foot = document.querySelector('.footer');
+    if (!foot || !window.IntersectionObserver || reduceMotion) return;
+    foot.classList.add('will-enter');
+    new IntersectionObserver(function (entries) {
+      var e = entries[entries.length - 1];
+      if (e.intersectionRatio >= 0.25) foot.classList.add('is-in');
+      else if (!e.isIntersecting) foot.classList.remove('is-in');
+    }, { threshold: [0, 0.25] }).observe(foot);
+  }
+
+  /* Newsletter / consultation form */
   function initConsultForm() {
     var form = document.querySelector('.footer__form');
     if (!form) return;
@@ -1196,6 +1211,7 @@
     initHeroSnap();
     initDelegation();
     initConsultForm();
+    initFooter();
   }
 
   /* What the accounts script (account.js) is allowed to see and change */

@@ -127,13 +127,13 @@
   var shapes = [];
   function load(i) {
     if (i >= SHAPES.length) return;
-    fetch('assets/dots/' + SHAPES[i] + '.bin?v=3')
+    fetch('assets/dots/' + SHAPES[i] + (small ? '-half' : '') + '.bin?v=3')
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(function (data) {
         var buffer = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-        var step = small ? 2 : 1;                     // phones draw every other dot
+        var step = 1;                                 // phones get a file holding every other dot
         var count = Math.floor((data.byteLength - 10) / 10 / step);
         var shape = { name: SHAPES[i], buffer: buffer, step: step, count: count,
                       spacing: new DataView(data).getFloat32(0, true) * (small ? 1.35 : 1) };
@@ -142,7 +142,7 @@
         start();
       })
       .catch(function (e) { console.warn('dots: ' + SHAPES[i], e); })
-      .then(function () { load(i + 1); });
+      .then(function () { if (i === 0) later(function () { load(1); }); else load(i + 1); });
   }
 
   /* the room a figure takes on screen while it sways, so each one can fill the same box */
@@ -164,6 +164,17 @@
     shape.size = [maxX - minX, maxY - minY];
   }
 
+  /* the other figures wait for the plant (or for the first scroll) */
+  function later(run) {
+    var done = false, watch;
+    function go() { if (done) return; done = true; if (watch) watch.disconnect(); window.removeEventListener('scroll', go); run(); }
+    if (hero.classList.contains('plant-ready')) return go();
+    watch = new MutationObserver(function () { if (hero.classList.contains('plant-ready')) go(); });
+    watch.observe(hero, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('scroll', go, { passive: true });
+    setTimeout(go, 7000);
+  }
+
   function point(shape) {
     gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffer);
     var stride = 10 * shape.step;
@@ -175,7 +186,7 @@
   /* ---------- where it stands: exactly where the plant stands on the first screen ----------
      Centre (x from the left, y from the bottom) and half width / height, all in page widths,
      measured off the plant drawn by hero3d.js. */
-  var PLACE = small ? { x: 0.603, y: 0.747, halfW: 0.365, halfH: 0.429 }
+  var PLACE = small ? { x: 0.5, y: 0.747, halfW: 0.365, halfH: 0.429 }
                     : { x: 0.667, y: 0.271, halfW: 0.204, halfH: 0.233 };
   var box = { w: 0, h: 0, x: 0, y: 0, halfW: 0, halfH: 0, gust: 0, dpr: 1, floor: 0 };
   function layout() {
@@ -186,7 +197,8 @@
     box.floor = name ? words.offsetTop + name.offsetTop + name.offsetHeight * 17.8 / 150 : h;   // where the letters of the name start
     box.halfW = w * PLACE.halfW;
     var bottom = Math.min(h - w * (PLACE.y - PLACE.halfH), box.floor - 14);      // the figure stands above the name, never behind it
-    box.halfH = Math.min(w * PLACE.halfH, (bottom - 24) / 2);
+    var menu = small && hero.querySelector('.hero__menu');                        // on phones and tablets it sits above the figure
+    box.halfH = Math.min(w * PLACE.halfH, (bottom - (menu ? menu.offsetTop + menu.offsetHeight + 12 : 24)) / 2);
     box.x = w * PLACE.x; box.y = bottom - box.halfH;
     box.gust = Math.min(box.halfH, box.halfW * 1.05);
     canvas.width = Math.round(w * box.dpr); canvas.height = Math.round(h * box.dpr);

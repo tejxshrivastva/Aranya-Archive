@@ -536,7 +536,36 @@
     }
   }
 
-  function renderGrid() {
+  /* One entrance for everything below the first screen: a short rise and fade, neighbours one after another. */
+  var enterIO = null;
+  function enter(els) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.IntersectionObserver) return;
+    if (!enterIO) enterIO = new IntersectionObserver(function (entries) {
+      var n = 0;
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target, wait = Math.min(n++, 7) * 70;
+        enterIO.unobserve(el);
+        el.style.setProperty('--d', wait + 'ms');
+        el.classList.add('is-in');
+        setTimeout(function () { el.classList.remove('enter', 'is-in'); el.style.removeProperty('--d'); }, wait + 800);   // then it is an ordinary element again
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    Array.prototype.forEach.call(els, function (el) { el.classList.add('enter'); enterIO.observe(el); });
+  }
+
+  /* a picture fades in when it has arrived instead of popping */
+  function fadePictures(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.card__plant img'), function (img) {
+      if (img.complete && img.naturalWidth) return;
+      img.classList.add('is-loading');
+      function done() { img.classList.remove('is-loading'); }
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    });
+  }
+
+  function renderGrid(quiet) {                       // quiet: redrawn while typing, so no entrance
     if (!gridEl) return;
     var list = currentList();
     if (countEl) {
@@ -554,7 +583,8 @@
       clearShelf(); fieldUnits = []; gridEl.style.height = '';
       gridEl.innerHTML = list.map(cardHTML).join('');
       attachParallax();
-      gridEl.style.animation = 'none'; void gridEl.offsetWidth; gridEl.style.animation = '';
+      fadePictures(gridEl);
+      if (!quiet) enter(gridEl.children);
       return;
     }
     gridEl.style.animation = '';
@@ -786,11 +816,14 @@
      BAG RENDERING
      --------------------------------------------------------------------- */
   var bagWrap;
+  var bagState = '';
   function renderBag() {
     if (!bagWrap) return;
     var arr = Object.keys(bag).map(function (k) { return bag[k]; });
-    if (!arr.length) { bagWrap.className = 'bag-wrap hidden'; bagWrap.innerHTML = ''; return; }
-    bagWrap.className = 'bag-wrap';
+    if (!arr.length) { bagWrap.className = 'bag-wrap hidden'; bagWrap.innerHTML = ''; bagState = ''; return; }
+    var state = bagOpen ? 'open' : 'closed';
+    bagWrap.className = 'bag-wrap' + (state === bagState ? ' is-still' : '');
+    bagState = state;
     var count = arr.reduce(function (n, i) { return n + i.qty; }, 0);
     var total = arr.reduce(function (n, i) { return n + i.price * i.qty; }, 0);
 
@@ -1126,7 +1159,13 @@
     document.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('a[href$="#catalog"], a[href="#top"]')) { stop(); hold(); }
     });
-    if (location.hash) hold();
+    // arriving on a link to the products: go straight there, never stopping on the way
+    if (location.hash === '#catalog') {
+      var moved = false;
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (k) { window.addEventListener(k, function () { moved = true; }, { once: true, passive: true }); });
+      var jump = function () { if (!moved) { hold(); window.scrollTo({ top: end(), behavior: 'instant' }); last = window.scrollY; } };
+      jump(); window.addEventListener('load', jump);
+    } else if (location.hash) hold();
   }
 
   /* ---------------------------------------------------------------------
@@ -1201,11 +1240,12 @@
       var searchTimer;
       searchInput.addEventListener('input', function () {
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(function () { searchTerm = searchInput.value.trim(); renderGrid(); }, 140);
+        searchTimer = setTimeout(function () { searchTerm = searchInput.value.trim(); renderGrid(true); }, 140);
       });
     }
 
     renderChips();
+    enter(document.querySelectorAll('.catalog__kicker, .catalog__headline, .catalog__count, .chip, .controls__search'));
     renderGrid();
     initField();
     renderBag();
@@ -1233,10 +1273,14 @@
     add: addToCart,
     unlove: function (id) { if (wishlist[id]) { toggleWishlist(id); syncItem(id); } }
   };
-  function loadAccounts() {
-    var s = document.createElement('script');
-    s.type = 'module'; s.src = 'assets/js/account.js?v=1';
-    document.body.appendChild(s);
+  function loadAccounts() {                    // sign-in waits until the page itself has arrived
+    function add() {
+      var s = document.createElement('script');
+      s.type = 'module'; s.src = 'assets/js/account.js?v=1';
+      document.body.appendChild(s);
+    }
+    function soon() { window.requestIdleCallback ? requestIdleCallback(add, { timeout: 2000 }) : setTimeout(add, 600); }
+    if (document.readyState === 'complete') soon(); else window.addEventListener('load', soon);
   }
 
   function start() { init(); loadAccounts(); }

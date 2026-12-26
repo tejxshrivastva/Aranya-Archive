@@ -35,10 +35,7 @@ import {
      yaw   resting turn in degrees
      pitch camera angle above the plant, in degrees (0 = straight on, more = looking down on the soil)
      Sizes are tied to the page WIDTH, like the name, so plant and name keep their relationship. */
-  var PLACEMENT = {
-    desktop: { x: 0.66, y: 0.268, size: 0.49, yaw: 8, pitch: 1 },
-    mobile:  { x: 0.6,   y: 0.74, size: 0.9,  yaw: 25, pitch: 1 }
-  };
+  var PLACEMENT = window.ARANYA_PLANT;               // the numbers live in index.html, shared with the plant's picture
   var ASPECT = 1.3;                                   // plant box width / height
 
   var isMobile = window.matchMedia('(max-width: 820px)').matches;
@@ -77,7 +74,7 @@ import {
     });
   }
 
-  Promise.all([loadGeo('leaves'), loadGeo('pot'), loadTex('plant-color.webp', true), loadTex('plant-mr.webp', false), loadTex('plant-normal.webp', false)])
+  Promise.all([loadGeo('leaves'), loadGeo('pot'), loadTex('plant-color' + sfx + '.webp', true), loadTex('plant-mr' + sfx + '.webp', false), loadTex('plant-normal' + sfx + '.webp', false)])
     .then(function (r) { start(r[0], r[1], r[2], r[3], r[4]); })
     .catch(function (e) { console.error('Hero plant failed to load', e); });
 
@@ -257,11 +254,7 @@ import {
     /* ---------- placement ---------- */
     function layout() {
       var W = hero.clientWidth, H = hero.clientHeight;
-      var boxH = cfg.size * W, boxW = boxH * ASPECT;
-      var left = cfg.x * W - boxW / 2, top = H - cfg.y * W - boxH / 2;
-      if (!PLACE && H < 560 && W > H) {                       // phone held sideways: size the plant by the height instead
-        boxH = H * 0.96; boxW = boxH * ASPECT; left = W * 0.7 - boxW / 2; top = H * 0.02;
-      }
+      var b = PLACEMENT.box(cfg, W, H, PLACE), left = b[0], top = b[1], boxW = b[2], boxH = b[3];
       hero.style.setProperty('--pl', left.toFixed(1) + 'px');
       hero.style.setProperty('--pt', top.toFixed(1) + 'px');
       hero.style.setProperty('--pw', boxW.toFixed(1) + 'px');
@@ -415,15 +408,18 @@ import {
 
     layout();
     if ('ResizeObserver' in window) new ResizeObserver(layout).observe(hero); else window.addEventListener('resize', layout);
-    function reveal() {
-      if (!PLACE && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        S.rot = S.target - rad(75); S.springing = true;
-      }
+    var posters = Array.prototype.slice.call(hero.querySelectorAll('.hero__poster'));
+    function reveal() {                                       // swap the picture for the living plant, in the same pose
+      if (!PLACE) layers.forEach(function (l) {               // drawn once before it is shown, so there is no blank frame
+        l.group.rotation.y = S.rot; l.renderer.shadowMap.needsUpdate = true; l.shadowed = true; l.renderer.render(l.scene, l.camera);
+      });
       hero.classList.add('plant-ready');
     }
-    var note = document.getElementById('heroNote');           // the plant arrives only after the story is on the page
-    var story = note && note.getAnimations ? note.getAnimations() : [];
-    Promise.all(story.map(function (a) { return a.finished; })).then(reveal, reveal);
+    var waiting = [];                                          // the picture finishes arriving first
+    posters.concat(document.getElementById('heroNote') || []).forEach(function (el) {
+      if (el.getAnimations) waiting = waiting.concat(el.getAnimations().map(function (a) { return a.finished; }));
+    });
+    Promise.all(waiting).then(reveal, reveal);
     requestAnimationFrame(frame);
   }
 })();

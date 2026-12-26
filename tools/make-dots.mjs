@@ -138,4 +138,6 @@ dots.forEach((d, i) => {
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'dots');
 fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, `${name}.bin`), out);
+// phones load a second file holding every other dot
+fs.writeFileSync(path.join(dir, `${name}-half.bin`), Buffer.concat([out.subarray(0, 10), ...dots.map((d, i) => out.subarray(10 + i * 10, 20 + i * 10)).filter((_, i) => i % 2 === 0)]));
 console.log(name, 'spacing', spacing.toFixed(4), 'size', (out.length / 1024).toFixed(0) + ' KB');

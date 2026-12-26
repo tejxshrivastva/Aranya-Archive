@@ -18,13 +18,15 @@
 
   function load() {
     if (frames.length) return;
-    for (var i = 0; i < COUNT; i += SKIP) {
+    function get(i, then) {
       var img = new Image();
       img.decoding = 'async';
-      img.onload = function () { shown = -1; draw(); };
+      img.onload = function () { shown = -1; draw(); if (then) then(); };
       img.src = 'assets/gerbera/' + (i < 10 ? '0' : '') + i + '.webp?v=2';
       frames[i] = img;
     }
+    var rest = Math.round(REST / (360 / COUNT));
+    get(rest, function () { for (var i = 0; i < COUNT; i += SKIP) if (i !== rest) get(i); });   // the angle you see first, then the turn
   }
   function draw() {
     var i = Math.round(turned / (360 / COUNT * SKIP)) * SKIP;

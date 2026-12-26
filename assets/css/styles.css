@@ -704,8 +704,6 @@ button { font-family: inherit; }
 .hero__menu a { transition: opacity .5s ease; }
 .hero.dots-on .hero__menu a:not(.is-on) { opacity: .25; }
 .hero.dots-on .hero__menu a:hover { opacity: 1; }
-/* a thin white edge round the name, so a figure standing behind it never runs into the letters */
-.hero.dots-on .hero__title text, .hero.dots-on .hero__title rect { stroke: #ffffff; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
 .hero .hero__note { opacity: var(--no, 1); transform: translateY(var(--ny, 0px)); filter: blur(var(--nb, 0px)); }
 .hero.plant-ready .hero__plant { opacity: var(--po, 1); transition: none; }   /* follows the scroll exactly */
 
@@ -781,7 +779,6 @@ button { font-family: inherit; }
 .hero .hero__menu a, .hero .hero__menu a:hover { color: var(--hero-ink, #000000); }
 .hero .hero__tagline { color: var(--hero-ink, #000000); }
 .hero .hero__title text, .hero .hero__title rect { fill: var(--hero-ink, #000000); stroke: var(--hero-ink, #000000); }
-.hero.dots-on .hero__title text, .hero.dots-on .hero__title rect { stroke: var(--paper, #ffffff); }
 
 /* the second screen is black, so what shows through while it fades into the products is black too */
 .hero-hold { background: #000000; }

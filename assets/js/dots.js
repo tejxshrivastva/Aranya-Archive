@@ -31,7 +31,7 @@
     'in vec3 aPos; in vec4 aNrm; in float aLum;',
     'uniform float uLoose, uYaw, uTime, uSpacing, uTone;',                                        // uLoose: 0 = the figure, 1 = spread out
     'uniform vec2 uRes, uCentre, uShift; uniform float uScale, uDpr; uniform bool uDepthPass;',
-    'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach, uPuff;',   // gusts: x y strength
+    'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach, uPuff, uFloor;',   // gusts: x y strength
     'out float vDark, vFade;',
     'float hash(uint n) {',                                                               // a random 0..1 of its own for every dot
     '  n = n * 747796405u + 2891336453u; n = ((n >> ((n >> 28u) + 4u)) ^ n) * 277803737u;',
@@ -82,7 +82,8 @@
     '  float light_ = hash(id + 13u); blow *= (0.2 + 1.3 * light_ * light_) / max(1.0, total);',
     '  blow += jitter * uPuff * uReach * 0.8 * (0.25 + hash(id + 19u));',
     '  float gust = length(blow) / uReach;',
-    '  if (!uDepthPass) { px += blow; size *= 1.0 - 0.3 * min(gust, 1.0); vFade *= 1.0 - 0.3 * min(gust, 1.0); }',
+    '  if (!uDepthPass) { px += blow; size *= 1.0 - 0.3 * min(gust, 1.0); vFade *= 1.0 - 0.3 * min(gust, 1.0);',
+    '    vFade *= 1.0 - smoothstep(uFloor - mix(10.0, 90.0, k) * uDpr, uFloor + 8.0 * uDpr, px.y); }',   // the name stays on clean black
     '  gl_PointSize = size;',
     '  gl_Position = vec4(px.x / uRes.x * 2.0 - 1.0, 1.0 - px.y / uRes.y * 2.0, z, 1.0);',
     '  if (size < 0.05) gl_Position = vec4(2.0, 2.0, 0.0, 1.0);',
@@ -114,7 +115,7 @@
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(program)); return; }
   gl.useProgram(program);
   var U = {}, A = {};
-  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uTone', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uPuff', 'uDepthPass']
+  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uTone', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uPuff', 'uFloor', 'uDepthPass']
     .forEach(function (k) { U[k] = gl.getUniformLocation(program, k); });
   ['aPos', 'aNrm', 'aLum'].forEach(function (k) {
     A[k] = gl.getAttribLocation(program, k);
@@ -177,13 +178,17 @@
      measured off the plant drawn by hero3d.js. */
   var PLACE = small ? { x: 0.603, y: 0.747, halfW: 0.365, halfH: 0.429 }
                     : { x: 0.667, y: 0.271, halfW: 0.204, halfH: 0.233 };
-  var box = { w: 0, h: 0, x: 0, y: 0, halfW: 0, halfH: 0, gust: 0, dpr: 1 };
+  var box = { w: 0, h: 0, x: 0, y: 0, halfW: 0, halfH: 0, gust: 0, dpr: 1, floor: 0 };
   function layout() {
     var w = hero.clientWidth, h = hero.clientHeight;
     box.dpr = Math.min(window.devicePixelRatio || 1, 2);
     box.w = w; box.h = h;
-    box.x = w * PLACE.x; box.y = h - w * PLACE.y;
-    box.halfW = w * PLACE.halfW; box.halfH = w * PLACE.halfH;
+    var name = hero.querySelector('.hero__title'), words = name && name.offsetParent;
+    box.floor = name ? words.offsetTop + name.offsetTop + name.offsetHeight * 17.8 / 150 : h;   // where the letters of the name start
+    box.halfW = w * PLACE.halfW;
+    var bottom = Math.min(h - w * (PLACE.y - PLACE.halfH), box.floor - 14);      // the figure stands above the name, never behind it
+    box.halfH = Math.min(w * PLACE.halfH, (bottom - 24) / 2);
+    box.x = w * PLACE.x; box.y = bottom - box.halfH;
     box.gust = Math.min(box.halfH, box.halfW * 1.05);
     canvas.width = Math.round(w * box.dpr); canvas.height = Math.round(h * box.dpr);
   }
@@ -297,6 +302,7 @@
     gl.uniform1f(U.uReach, reach() * box.dpr);
     gl.uniform1f(U.uPuff, still ? 0 : 1 - smooth(age / 1.8));
     gl.uniform1f(U.uDpr, box.dpr);
+    gl.uniform1f(U.uFloor, box.floor * box.dpr);
 
     gl.colorMask(false, false, false, false); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.uniform1i(U.uDepthPass, 1);
@@ -330,6 +336,6 @@
   window.addEventListener('scroll', start, { passive: true });
   window.addEventListener('resize', function () { layout(); start(); });
 
-  function begin() { layout(); load(0); }
+  function begin() { layout(); load(0); if (document.fonts) document.fonts.ready.then(layout); }
   if (document.readyState === 'complete') begin(); else window.addEventListener('load', begin);
 })();

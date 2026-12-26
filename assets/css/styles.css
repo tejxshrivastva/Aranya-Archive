@@ -730,3 +730,12 @@ button { font-family: inherit; }
 
 /* heart outline as heavy as the other lines */
 .card__wish::before { -webkit-text-stroke: .7px currentColor; }
+
+/* the name reel on the second screen: words slide down through a slot exactly as tall as the letters */
+.hero .hero__title svg.has-reel { clip-path: inset(0 -2% 0 -2%); transition: clip-path .3s ease .8s; }   /* the y's tail returns once the name has landed */
+.hero .hero__title svg.has-reel.is-swapped { clip-path: inset(0 -2% 22% -2%); transition: clip-path .15s ease; }
+.reel__word { transform: translateY(-150px); transition: transform .85s cubic-bezier(.7, 0, .2, 1); }
+.reel__word.is-on { transform: translateY(0); }
+.reel__word.is-out { transform: translateY(150px); }
+.reel__word.is-still { transition: none; }
+@media (prefers-reduced-motion: reduce) { .reel__word { transition: none; } }

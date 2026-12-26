@@ -447,7 +447,7 @@ button { font-family: inherit; }
 .catalog__inner { max-width: none; }
 .catalog__kicker { font: 400 13px/20px var(--font-ticket); }
 .catalog__kicker::before { content: '['; } .catalog__kicker::after { content: ']'; }
-.catalog__headline { font: 400 clamp(26px, 3.4vw, 44px)/1.3 var(--font-ticket); text-transform: uppercase; }
+.catalog__headline { font: 900 clamp(26px, 3.4vw, 44px)/1.3 var(--font-sans); letter-spacing: -.045em; text-transform: none; }
 .catalog__count { font: 400 13px/20px var(--font-ticket); text-transform: uppercase; color: #000000; }
 .controls__chips { gap: 4px 24px; }
 .chip { font: 400 13px/20px var(--font-ticket); text-transform: uppercase; color: #000000; }

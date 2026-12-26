@@ -465,9 +465,9 @@ button { font-family: inherit; }
 .grid__empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; font: 400 14px/22px var(--font-ticket); text-transform: uppercase; }
 
 .card { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; background: #fff; border-radius: var(--ticket-r); }
-.card__media { position: relative; aspect-ratio: 1 / 1; margin: 5cqw 5cqw 0; overflow: hidden; }
+.card__media { position: relative; aspect-ratio: 1 / 1; margin: 5cqw 5cqw 0; }        /* not clipped: a hovered plant grows into the card's margin */
 .card__plant { position: absolute; inset: 0; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
-.card__plant img { position: absolute; max-width: none; height: auto; }
+.card__plant img { position: absolute; max-width: none; height: auto; pointer-events: none; }   /* its see-through edges may reach past the card */
 
 /* the notches: the page colour bitten out of both edges */
 .card__cut { position: relative; height: 35px; }

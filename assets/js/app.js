@@ -1007,6 +1007,10 @@
       var story = layer(0, 0.5), plant = layer(0.18, 0.78), dots = layer(0.42, 1);
       var move = still ? 0 : h;
 
+      // the second screen is the first one's negative: the paper darkens as you go, and the ink turns white half way
+      var night = layer(0.2, 0.7), paper = Math.round(255 * (1 - night));
+      hero.style.setProperty('--paper', 'rgb(' + paper + ',' + paper + ',' + paper + ')');
+      hero.style.setProperty('--hero-ink', night > 0.5 ? '#ffffff' : '#000000');
       hero.style.setProperty('--no', (1 - story).toFixed(3));
       hero.style.setProperty('--ny', (-move * 0.05 * story).toFixed(1) + 'px');
       hero.style.setProperty('--nb', (still ? 0 : 6 * story).toFixed(1) + 'px');

@@ -1,4 +1,4 @@
-/* Second screen of the home page: a wide scatter of black dots gathers into a figure, holds, bursts
+/* Second screen of the home page: a wide scatter of white dots gathers into a figure, holds, bursts
    apart again and gathers into the next one, one for each page link.
    The cursor blows through the dots like wind. Drag to turn the figure.
    The page link of the figure on screen is lit; pointing at another link calls up its figure.
@@ -96,7 +96,8 @@
     '  float d = length(gl_PointCoord - 0.5) * 2.0;',
     '  if (d > 1.0) discard;',
     '  float a = 1.0 - smoothstep(0.65, 1.0, d);',
-    '  colour = vec4(0.0, 0.0, 0.0, a * (0.6 + 0.4 * vDark) * vFade);',
+    '  a *= (0.6 + 0.4 * vDark) * vFade;',
+    '  colour = vec4(a, a, a, a);',
     '}'
   ].join('\n');
 
@@ -120,7 +121,7 @@
     gl.enableVertexAttribArray(A[k]);
   });
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-  gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE);       // black ink that builds up, never past solid
+  gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE);       // white ink that builds up, never past solid
 
   /* ---------- dot files ---------- */
   var shapes = [];

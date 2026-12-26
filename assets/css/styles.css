@@ -482,8 +482,7 @@ button { font-family: inherit; }
 .card__row { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 18px; font-size: 12.5px; line-height: 18px; color: #000000; }
 .card__cat::before { content: '['; margin-right: 2px; } .card__cat::after { content: ']'; margin-left: 2px; }
 .card__price { flex: none; color: #000; font-size: 14px; }
-.card__rule { position: relative; height: 1px; margin: 16px 0 20px; background: linear-gradient(90deg, transparent, #666 8%, #666 92%, transparent); }
-.card__rule i { position: absolute; top: -4px; left: calc(var(--v) * 100% - 4.500px); width: 9px; height: 9px; border-radius: 50%; background: #555; }
+.card__rule { height: 1px; margin: 16px 0 20px; background: #000; }
 .card__desc { margin: 0; min-height: 54px; font-size: 12.500px; line-height: 18px; }
 .card__care { margin: 16px 0 0; font-size: 12.500px; line-height: 18px; }
 .card__foot { margin-top: auto; padding-top: 28px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -685,3 +684,5 @@ button { font-family: inherit; }
 
 /* ---------- Black page: whatever sits straight on it is white ---------- */
 .catalog, .catalog__kicker, .catalog__headline, .catalog__count, .chip, .chip:hover, .chip.is-active, .grid__empty { color: #ffffff; }
+.controls__search input::placeholder, .footer__form input::placeholder { color: #000000; opacity: 1; }
+.footer__bar, .bag__item { border-top-color: #000000; }

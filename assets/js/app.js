@@ -506,7 +506,7 @@
       '<div class="card__body">' +
         '<h3 class="card__name">' + esc(it.name) + '</h3>' +
         '<div class="card__row"><span class="card__cat">' + esc(it.catLabel) + '</span><span class="card__price">' + fINR(it.price) + '</span></div>' +
-        '<div class="card__rule" aria-hidden="true"' + (it.hasCare ? ' style="--v:' + DOT_POS[it.light] + '"><i></i>' : '>') + '</div>' +
+        '<div class="card__rule" aria-hidden="true"></div>' +
         '<p class="card__desc">' + esc(it.desc) + '</p>' +
         (it.hasCare ? '<p class="card__care">' + esc(it.lightText) + ' / ' + esc(WATER_LINE[it.water]) + '</p>' : '') +
         '<div class="card__foot">' +

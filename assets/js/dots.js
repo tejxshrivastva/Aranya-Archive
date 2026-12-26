@@ -6,8 +6,8 @@
   var layer = document.getElementById('heroSecond');
   if (!hero || !layer) return;
 
-  /* in the order of the page links; a shape without its file is simply left out */
-  var SHAPES = ['botanicals', 'seeds', 'vessels', 'pedestals', 'care'].slice(0, 4);
+  /* in the order of the page links */
+  var SHAPES = ['botanicals', 'seeds', 'vessels', 'pedestals', 'care'];
   var FORM = 1.6, HOLD = 3.0, BREAK = 1.1, DRIFT = 0.7;   // seconds: gather, rest, burst, swirl
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var small = window.matchMedia('(max-width: 820px)').matches;
@@ -15,7 +15,7 @@
   var canvas = document.createElement('canvas');
   canvas.className = 'hero__dots';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'A bonsai, a sprouting seed, a vase and a pillar drawn in dots, changing from one to the next');
+  canvas.setAttribute('aria-label', 'A bonsai, a sprouting seed, a vase, a pillar and a watering can drawn in dots, changing from one to the next');
   var gl = canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: true });
   if (!gl) return;
   layer.appendChild(canvas);

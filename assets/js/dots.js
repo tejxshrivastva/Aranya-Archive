@@ -9,7 +9,7 @@
   if (!hero || !layer) return;
 
   /* in the order of the page links */
-  var SHAPES = ['botanicals', 'seeds', 'vessels', 'pedestals', 'care'];
+  var SHAPES = ['botanicals', 'vessels', 'seeds', 'pedestals', 'care'];
   var FORM = 3.4, HOLD = 4.0, BREAK = 2.8, DRIFT = 1.4;   // seconds: gather, rest, burst, swirl
   var SWAY = 0.35;                                    // how far the figure turns to each side, radians
   var TALL = { vessels: 0.78, pedestals: 0.78 };      // the narrow ones are held shorter so they don't tower over the rest

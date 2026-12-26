@@ -1,0 +1,40 @@
+/* Sign-in button, profile panel and admin page: white, thin black line, mono capitals. */
+.account-btn { min-height: 36px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 14px; cursor: pointer;
+  background: #fff; color: #000; border: 1px solid #000; border-radius: 8px; font: 400 13px/18px var(--font-ticket); text-transform: uppercase; }
+.account-btn:hover { background: #000; color: #fff; }
+
+.account { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: flex-end; align-items: flex-start; padding: 80px var(--gutter) var(--gutter); background: rgba(0,0,0,.6); }
+.account.hidden { display: none; }
+.account__card { width: min(420px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 22px; background: #fff; color: #000;
+  border-radius: var(--ticket-r); outline: 1px solid #000; outline-offset: -6px; font-family: var(--font-ticket); text-transform: uppercase; font-size: 12.5px; line-height: 18px; }
+.account__card button, .account__card a { cursor: pointer; background: #fff; color: #000; border: 1px solid #000; border-radius: 8px; padding: 0 10px; min-height: 32px;
+  font: 400 12px/30px var(--font-ticket); text-transform: uppercase; text-decoration: none; }
+.account__card button:hover, .account__card a:hover { background: #000; color: #fff; }
+.account__head { display: flex; align-items: center; gap: 12px; }
+.account__head img { width: 40px; height: 40px; border-radius: 50%; }
+.account__who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.account__who strong { font-weight: 500; font-size: 14px; }
+.account__who span { overflow: hidden; text-overflow: ellipsis; text-transform: none; }
+.account__label { margin: 20px 0 8px; }
+.account__empty { margin: 0; }
+.account__list { list-style: none; margin: 0; padding: 0; }
+.account__list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #000; }
+.account__name { flex: 1; min-width: 0; }
+.account__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ---------- admin ---------- */
+.admin { min-height: 100vh; background: #000; padding: var(--gutter); font-family: var(--font-ticket); text-transform: uppercase; font-size: 12.5px; line-height: 18px; color: #000; }
+.admin__card { margin-bottom: var(--gutter); padding: 24px; background: #fff; border-radius: var(--ticket-r); outline: 1px solid #000; outline-offset: -6px; overflow: auto; }
+.admin__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.admin h1 { margin: 0; font-size: 22px; font-weight: 400; line-height: 28px; }
+.admin h2 { margin: 0 0 12px; font-size: 14px; font-weight: 500; }
+.admin__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--gutter); margin-bottom: var(--gutter); }
+.admin__stats .admin__card { margin: 0; }
+.admin__stats b { display: block; font-size: 40px; line-height: 48px; font-weight: 400; }
+.admin table { width: 100%; border-collapse: collapse; }
+.admin th, .admin td { padding: 9px 12px 9px 0; text-align: left; vertical-align: top; border-top: 1px solid #000; }
+.admin th { border-top: 0; font-weight: 500; }
+.admin td.plain { text-transform: none; }
+.admin button, .admin a { cursor: pointer; background: #fff; color: #000; border: 1px solid #000; border-radius: 8px; padding: 0 14px; font: 400 12px/34px var(--font-ticket); text-transform: uppercase; text-decoration: none; }
+.admin button:hover, .admin a:hover { background: #000; color: #fff; }
+.admin code { text-transform: none; user-select: all; font-size: 14px; word-break: break-all; }

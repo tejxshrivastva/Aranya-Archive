@@ -720,3 +720,6 @@ button { font-family: inherit; }
 .card__wish::before { content: '\2661\FE0E'; }
 .card__wish.is-wished::before { content: '\2665\FE0E'; }
 .card__wish.is-wished, .card__wish.is-wished:hover { background: #fff; color: #ff6fae; }
+
+/* heart outline as heavy as the other lines */
+.card__wish::before { -webkit-text-stroke: .7px currentColor; }

@@ -157,7 +157,9 @@
   }
   function saveJSON(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    if (key === LS_BAG || key === LS_WISH) emit('aranya:change');   // account.js saves it to the profile
   }
+  function emit(name, detail) { window.dispatchEvent(new CustomEvent(name, { detail: detail })); }
 
   var bag = loadJSON(LS_BAG, {});      // { id: {id,name,price,qty} }
   var wishlist = loadJSON(LS_WISH, {}); // { id: true }
@@ -775,6 +777,7 @@
     var msg = 'Hello Aranya Archive, I would like to order:\n\n' + lines.join('\n') +
       '\n\nTotal: ' + fINR(total) + '\n\nPlease confirm availability and delivery.';
     var url = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(msg);
+    emit('aranya:order', { total: total, items: items.map(function (it) { return { id: String(it.id), name: it.name, price: it.price, qty: it.qty }; }) });
     var w = window.open(url, '_blank', 'noopener');
     if (!w) window.location.href = url;
   }
@@ -1122,6 +1125,7 @@
       var btn = form.querySelector('button');
       if (input && input.value.trim()) {
         btn.textContent = 'Thank you ✓';
+        emit('aranya:inquiry', { email: input.value.trim() });
         input.value = '';
         setTimeout(function () { btn.textContent = 'Inquire'; }, 2200);
       }
@@ -1158,6 +1162,28 @@
     initConsultForm();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  /* What the accounts script (account.js) is allowed to see and change */
+  window.AranyaStore = {
+    get: function () { return { bag: bag, wishlist: wishlist }; },
+    set: function (newBag, newWish) {          // from the profile: no change event, or it would save straight back
+      bag = newBag; wishlist = newWish;
+      try { localStorage.setItem(LS_BAG, JSON.stringify(bag)); localStorage.setItem(LS_WISH, JSON.stringify(wishlist)); } catch (e) {}
+      if (!Object.keys(bag).length) bagOpen = false;
+      var hearts = document.querySelectorAll('[data-wish]');
+      for (var i = 0; i < hearts.length; i++) syncItem(hearts[i].getAttribute('data-wish'));
+      renderBag();
+    },
+    product: findProduct,
+    add: addToCart,
+    unlove: function (id) { if (wishlist[id]) { toggleWishlist(id); syncItem(id); } }
+  };
+  function loadAccounts() {
+    var s = document.createElement('script');
+    s.type = 'module'; s.src = 'assets/js/account.js?v=1';
+    document.body.appendChild(s);
+  }
+
+  function start() { init(); loadAccounts(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();

@@ -7,6 +7,9 @@
   var canvas = box && box.querySelector('canvas');
   if (!canvas || !window.IntersectionObserver) return;
   var ctx = canvas.getContext('2d');
+  var grab = document.createElement('div');
+  grab.className = 'footer__grab';
+  box.appendChild(grab);
   var COUNT = 48, SKIP = window.matchMedia('(max-width: 820px)').matches ? 2 : 1;   // phones take every other angle
   var REST = 30;                                   // the angle it rests at (frame 04)
   var SPIN = 0.63;                                 // degrees of turn per pixel dragged, as on the first screen
@@ -67,12 +70,12 @@
     if (!running && springing && visible) { running = true; last = performance.now(); requestAnimationFrame(frame); }
   }
 
-  canvas.addEventListener('pointerdown', function (e) {
+  grab.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
     dragging = true; springing = false; lastX = e.clientX; lastT = e.timeStamp; velocity = 0;
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    try { grab.setPointerCapture(e.pointerId); } catch (err) {}
   });
-  canvas.addEventListener('pointermove', function (e) {
+  grab.addEventListener('pointermove', function (e) {
     if (!dragging) return;
     var step = (e.clientX - lastX) * SPIN, dt = Math.max(1, e.timeStamp - lastT) / 1000;
     turned += step;
@@ -88,8 +91,8 @@
     springing = true;
     run();
   }
-  canvas.addEventListener('pointerup', drop);
-  canvas.addEventListener('pointercancel', drop);
+  grab.addEventListener('pointerup', drop);
+  grab.addEventListener('pointercancel', drop);
 
   new IntersectionObserver(function (entries) {
     if (entries[entries.length - 1].isIntersecting) load();

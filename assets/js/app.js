@@ -858,7 +858,8 @@
         nav.classList.toggle('shrunk', y > 30);
         var hero = document.querySelector('.hero');
         var header = document.querySelector('.site-header');
-        if (hero && header) header.classList.toggle('is-hidden', y < hero.offsetHeight - 80);
+        var cat = document.getElementById('catalog');
+        if (hero && header) header.classList.toggle('is-hidden', cat ? cat.getBoundingClientRect().top > 80 : y < hero.offsetHeight - 80);
         ticking = false;
       });
     }
@@ -974,31 +975,44 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   }
 
-  /* Hero exit parallax: the black section lingers and fades while the next one
-     slides over it; the text rises faster, grows into its side padding, fades. */
+  /* The hero stays pinned for two screens of scrolling.
+     First: the plant and the story fade to white, the page links and the name stay (the second screen).
+     Then the exit parallax: the second screen lingers and fades while the products slide over it. */
   function initHeroParallax() {
     var hero = document.querySelector('.hero');
     var content = hero && hero.querySelector('.hero__content');
-    if (!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!content) return;
+    var second = hero.querySelector('.hero__second');
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var eased = window.scrollY, running = false;
+    function clamp(v) { return Math.min(1, Math.max(0, v)); }
 
     function frame() {
       var y = window.scrollY;
-      eased += (y - eased) * 0.14;
+      eased += (y - eased) * (still ? 1 : 0.14);
       if (Math.abs(y - eased) < 0.5) eased = y;
 
       var h = hero.offsetHeight;
-      var p = Math.min(1, Math.max(0, eased / h));
-      var lift = Math.min(p * h, Math.max(0, y) * 2);
-      var fill = hero.clientWidth / content.offsetWidth - 1;
+      var q = clamp(eased / h);              // first screen -> second
+      var p = clamp((eased - h) / h);        // second screen -> products
+      var gone = clamp(q * 1.15);            // plant and story
+      var rise = still ? 0 : q * h * 0.12;
 
-      hero.style.transform = 'translate3d(0,' + (-lift * 0.35) + 'px,0)';
-      hero.style.opacity = String(1 - p);
-      hero.style.setProperty('--py', (-lift * 0.4).toFixed(1) + 'px');     // the 3D plant is its own depth layer: it rises faster than the page and grows a little
-      hero.style.setProperty('--ps', (1 + p * 0.14).toFixed(3));
-      hero.classList.toggle('plant-off', p >= 0.98);   // stop rendering the 3D plant once the hero is gone
-      content.style.transform = 'translate3d(0,' + (-lift * 0.8) + 'px,0) scale(' + (1 + fill * Math.min(1, p * 2.5)) + ')';
-      content.style.opacity = String(Math.max(0, 1 - p * 1.5));
+      hero.style.setProperty('--po', (1 - gone).toFixed(3));
+      hero.style.setProperty('--ny', (-rise).toFixed(1) + 'px');
+      if (second) { second.style.opacity = String(q); second.style.visibility = q < 0.02 ? 'hidden' : 'visible'; }
+      hero.classList.toggle('plant-off', gone >= 0.98 || p >= 0.98);   // stop rendering the 3D plant once it is gone
+
+      if (!still) {
+        var lift = Math.min(p * h, Math.max(0, y - h) * 2);
+        var fill = hero.clientWidth / content.offsetWidth - 1;
+        hero.style.transform = 'translate3d(0,' + (-lift * 0.35) + 'px,0)';
+        hero.style.opacity = String(1 - p);
+        hero.style.setProperty('--py', (-rise - lift * 0.4).toFixed(1) + 'px');
+        hero.style.setProperty('--ps', (1 + p * 0.14).toFixed(3));
+        content.style.transform = 'translate3d(0,' + (-lift * 0.8) + 'px,0) scale(' + (1 + fill * Math.min(1, p * 2.5)) + ')';
+        content.style.opacity = String(Math.max(0, 1 - p * 1.5));
+      }
 
       if (eased !== y) requestAnimationFrame(frame); else running = false;
     }
@@ -1010,34 +1024,63 @@
     start();
   }
 
-  /* Hero -> catalog snap: a small scroll down from the hero carries you straight to the catalog
-     (and a small scroll back up returns to the hero), so you never rest on the half-faded hero. */
+  /* One swipe, one screen: hero -> second screen -> products, and back the same way. */
   function initHeroSnap() {
     var hero = document.querySelector('.hero'), cat = document.getElementById('catalog');
     if (!hero || !cat) return;
-    var last = window.scrollY, snapping = false, timer = 0;
+    var last = window.scrollY, dir = 1, snapping = false, timer = 0, owns = false, lastWheel = 0;
     var behavior = reduceMotion ? 'auto' : 'smooth';
-    function go(top) {
+    function end() { return cat.getBoundingClientRect().top + window.scrollY; }          // where the catalog starts
+    function between(y) { return y > 4 && y < end() - 8 && Math.abs(y - hero.offsetHeight) > 8; }
+    function next(y, d) {
+      var mid = hero.offsetHeight;
+      return d > 0 ? (y < mid - 8 ? mid : end()) : (y > mid + 8 ? mid : 0);
+    }
+    function hold() {                                            // stay locked until the scroll has come to rest
       snapping = true;
-      window.scrollTo({ top: top, behavior: behavior });
       clearTimeout(timer);
       var prev = -1;
-      (function settle() {                                       // stay locked until the scroll has come to rest
+      (function settle() {
         timer = setTimeout(function () {
           var now = window.scrollY;
-          if (Math.abs(now - prev) > 1) { prev = now; settle(); }
-          else { snapping = false; last = now; }
+          if (Math.abs(now - prev) > 1) { prev = now; settle(); return; }
+          snapping = false; last = now;
+          if (between(now)) go(next(now, dir));                  // a flick stopped half way: finish the move
         }, 140);
       })();
     }
+    function go(top) { hold(); window.scrollTo({ top: top, behavior: behavior }); }
+
+    // mouse wheel / trackpad: one gesture moves exactly one screen (its momentum is swallowed)
+    if (!/[?&](place|text)(=|&|$)/.test(location.search)) window.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      if (e.target.closest && e.target.closest('.bag-wrap, .mobile-menu')) return;
+      var now = performance.now();
+      if (now - lastWheel > 180) owns = false;
+      lastWheel = now;
+      if (owns || snapping) { e.preventDefault(); return; }
+      var y = window.scrollY, d = e.deltaY > 0 ? 1 : -1, stop = end();
+      if (!(d > 0 ? y < stop - 8 : y > 4 && y <= stop + 8)) return;
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 4) return;
+      owns = true; dir = d;
+      go(next(y, d));
+    }, { passive: false });
+
+    // touch, keys and the scrollbar
     window.addEventListener('scroll', function () {
-      var y = window.scrollY, dir = y - last;
-      if (snapping) { last = y; return; }
-      var end = cat.getBoundingClientRect().top + y;           // where the catalog starts
-      if (dir > 0 && y > 4 && y < end - 8) go(end);             // moving down inside the hero -> catalog
-      else if (dir < 0 && y > 4 && y < end - 8) go(0);          // moving up inside the hero -> top
+      var y = window.scrollY, moved = y - last;
       last = y;
+      if (!moved) return;
+      dir = moved > 0 ? 1 : -1;
+      if (!snapping && between(y)) go(next(y, dir));
     }, { passive: true });
+
+    // a link straight to the products (or back to the top) is not to be stopped at the second screen
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a[href$="#catalog"], a[href="#top"]')) hold();
+    });
+    if (location.hash) hold();
   }
 
   /* ---------------------------------------------------------------------

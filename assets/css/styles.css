@@ -115,7 +115,7 @@ button { font-family: inherit; }
 .hero__plant--leaves { z-index: 3; pointer-events: auto; cursor: grab; touch-action: pan-y; }
 .hero.is-dragging .hero__plant--leaves { cursor: grabbing; }
 .hero.plant-ready .hero__plant { opacity: 1; }
-.hero.plant-off .hero__plant { display: none; }          /* stop rendering once the hero has scrolled away */
+.hero.plant-off .hero__plant { visibility: hidden; }     /* faded or scrolled away: hero3d stops drawing it */
 
 /* ?place — placement mode */
 .hero.is-placing .hero__plant--leaves { outline: 1.5px dashed rgba(0,0,0,.45); outline-offset: -1px; cursor: grab; touch-action: none; }
@@ -674,3 +674,11 @@ button { font-family: inherit; }
 .hero__menu a { margin-left: calc(.6px - .0675em); }
 @media (max-width: 820px) { .hero__menu { font-size: 29px; line-height: 1.14; } }
 @media (max-height: 560px) { .hero__menu { font-size: 22px; line-height: 1.14; } }
+
+/* ---------- Second screen ----------
+   The hero stays pinned for one more screen of scrolling: plant and story fade away, links and name stay. */
+.hero-hold { height: 100vh; height: 100dvh; }
+.hero__second { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; visibility: hidden; }   /* the second screen's components go in here */
+.hero__second > * { pointer-events: auto; }
+.hero .hero__note { opacity: var(--po, 1); transform: translateY(var(--ny, 0px)); }
+.hero.plant-ready .hero__plant { opacity: var(--po, 1); }

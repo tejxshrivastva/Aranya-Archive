@@ -686,3 +686,32 @@ button { font-family: inherit; }
 .catalog, .catalog__kicker, .catalog__headline, .catalog__count, .chip, .chip:hover, .chip.is-active, .grid__empty { color: #ffffff; }
 .controls__search input::placeholder, .footer__form input::placeholder { color: #000000; opacity: 1; }
 .footer__bar, .bag__item { border-top-color: #000000; }
+
+/* ---------- Thin black line on every component, set just inside the white edge so it shows on the black page ---------- */
+.card { position: relative; }
+.card::before { content: ''; position: absolute; left: 6px; right: 6px; top: 6px; height: calc(95cqw - 6px); border: 1px solid #000; border-bottom: 0; border-radius: 9px 9px 0 0; pointer-events: none; }
+.card__body { position: relative; }
+.card__body::before { content: ''; position: absolute; inset: 0 6px 6px; border: 1px solid #000; border-top: 0; border-radius: 0 0 9px 9px; pointer-events: none; }
+.card__cut::before, .card__cut::after { width: 31px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31' height='35' viewBox='0 0 31 35'%3E%3Cpath fill='%23000' d='M0 0H1C1 5.5 5.5 10 11 10H15.5A7.5 7.5 0 0 1 15.5 25H11C5.5 25 1 29.5 1 35H0Z'/%3E%3Cpath fill='none' stroke='%23000' d='M7.5 0C7.5 2 10 3.5 13.5 3.5H15.5A14 14 0 0 1 15.5 31.5H13.5C10 31.5 7.5 33 7.5 35'/%3E%3C/svg%3E") left top / 31px 35px no-repeat; }
+
+.nav, .mobile-menu, .footer__card, .bag { outline: 1px solid #000; outline-offset: -6px; }
+.controls__search { outline: 1px solid #000; outline-offset: -5px; }
+.controls__search:focus-within { outline-width: 2px; }
+
+.controls__chips { gap: 8px; }
+.chip, .chip:hover, .chip.is-active { padding: 10px 16px; background: #fff; color: #000; border: 1px solid #fff; border-radius: 8px; outline: 1px solid #000; outline-offset: -4px; }
+.chip.is-active { background: #000; color: #fff; outline: 0; }
+.chip.is-active::before, .chip.is-active::after { content: none; }
+
+.card__foot { align-items: stretch; gap: 8px; }
+.card__add, .card__wish { min-height: 44px; padding: 0 14px; background: #fff; border: 1px solid #000; border-radius: 8px; }
+.card__add { flex: 1; text-align: left; }
+.card__wish { flex: none; width: 46px; padding: 0; font-size: 19px; }
+.card__wish::before { content: '\2661'; } .card__wish.is-wished::before { content: '\2665'; }
+.card__add:hover { text-decoration: none; }
+@media (hover: hover) { .card__add:hover, .card__wish:hover { background: #000; color: #fff; } }
+.card__add.is-added, .card__wish.is-wished { background: #000; color: #fff; }
+
+.footer__form { padding: 0 12px; border: 1px solid #000; border-radius: 8px; }
+.bag__qty button { border-color: #000; }
+.bag__remove { color: #000; }

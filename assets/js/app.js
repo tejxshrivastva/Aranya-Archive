@@ -1157,7 +1157,27 @@
   /* The last screen plays its entrance each time it comes into view */
   function initFooter() {
     var foot = document.querySelector('.footer');
-    if (!foot || !window.IntersectionObserver || reduceMotion) return;
+    if (!foot) return;
+    var bloom = foot.querySelector('.footer__bloom');
+    function fitBloom() {                        // tall enough to reach just under the list (on phones, under the email box)
+      var over = window.innerWidth > 820 ? foot.querySelector('.footer__menu--kinds a:last-child') : foot.querySelector('.footer__form');
+      if (!bloom || !over) return;
+      var room = foot.getBoundingClientRect().bottom - over.getBoundingClientRect().bottom;
+      bloom.style.setProperty('--bloom', Math.round(Math.min(640, Math.max(230, room + 4))) + 'px');
+    }
+    fitBloom();
+    window.addEventListener('resize', fitBloom);
+    window.addEventListener('load', fitBloom);
+    if (document.fonts) document.fonts.ready.then(fitBloom);
+    if (!window.IntersectionObserver || reduceMotion) return;
+    if (bloom) {                                 // it leans gently away from the cursor
+      foot.addEventListener('pointermove', function (e) {
+        var mid = bloom.parentNode.getBoundingClientRect().left + foot.offsetWidth * 0.483;
+        var push = Math.max(-1, Math.min(1, (mid - e.clientX) / (foot.offsetWidth / 2)));
+        bloom.style.setProperty('--lean', (push * 2.6).toFixed(2) + 'deg');
+      }, { passive: true });
+      foot.addEventListener('pointerleave', function () { bloom.style.setProperty('--lean', '0deg'); });
+    }
     foot.classList.add('will-enter');
     new IntersectionObserver(function (entries) {
       var e = entries[entries.length - 1];

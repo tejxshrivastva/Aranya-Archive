@@ -235,48 +235,6 @@
   });
   ['pointerup', 'pointercancel'].forEach(function (k) { canvas.addEventListener(k, function () { held = false; }); });
 
-  /* ---------- the name reel ----------
-     Once a figure has gathered, the big name drops out of its own letter height and the figure's section
-     takes its place; while the dots are spread it swaps back. */
-  var reel = [], shownWord = 0, there = 0, svg = hero.querySelector('.hero__title svg');
-  function part(tag, attrs) {
-    var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (var k in attrs) el.setAttribute(k, attrs[k]);
-    return el;
-  }
-  function buildReel() {
-    var name = svg && svg.querySelector('text'), dot = svg && svg.querySelector('rect');
-    if (!name || !dot || reel.length) return;
-    // where the square dot sits against its dotless i, taken from the name itself
-    var dotX = +dot.getAttribute('x') - name.getStartPositionOfChar(name.textContent.indexOf('\u0131')).x;
-    var first = part('g', { 'class': 'reel__word is-on' });
-    first.appendChild(name); first.appendChild(dot); svg.appendChild(first);
-    reel.push(first);
-    SHAPES.forEach(function (shape) {
-      var word = shape.charAt(0).toUpperCase() + shape.slice(1).replace('i', '\u0131');
-      var group = part('g', { 'class': 'reel__word' }), text = part('text', { x: 0, y: 114 });
-      text.textContent = word; group.appendChild(text); svg.appendChild(group);
-      var at = word.indexOf('\u0131');
-      if (at >= 0) {
-        var mark = dot.cloneNode();
-        mark.setAttribute('x', (text.getStartPositionOfChar(at).x + dotX).toFixed(1));
-        group.appendChild(mark);
-      }
-      reel.push(group);
-    });
-    svg.classList.add('has-reel');
-  }
-  function title(n) {                                   // 0 = Aranya Archive, then the sections in order
-    if (!reel.length || n === shownWord) return;
-    var next = reel[n], prev = reel[shownWord];
-    next.classList.add('is-still'); next.classList.remove('is-out');     // back above the slot, unseen
-    next.getBoundingClientRect();
-    next.classList.remove('is-still'); next.classList.add('is-on');
-    prev.classList.remove('is-on'); prev.classList.add('is-out');
-    svg.classList.toggle('is-swapped', n !== 0);      // the slot ends at the line the letters stand on
-    shownWord = n;
-  }
-
   /* ---------- play ---------- */
   var index = 0, mode = 'form', scatter = 1, timer = 0, speed = 1, wanted = null, age = 0, previous = 0, running = false;
   var links = hero.querySelectorAll('.hero__menu a');   // same order as SHAPES
@@ -297,7 +255,7 @@
       scatter -= dt * speed / FORM;
       if (scatter <= 0) { scatter = 0; mode = 'hold'; timer = 0; speed = 1; }
     } else if (mode === 'hold') {
-      if (there > 0.5) timer += dt;                    // the first figure waits until you have arrived
+      timer += dt;
       if (timer >= HOLD && target < 0) mode = 'break';
     } else if (mode === 'break') {
       scatter += dt * speed / BREAK;
@@ -308,7 +266,7 @@
     }
   }
   function frame(now) {
-    if (!showing()) { running = false; light(null); title(0); return; }
+    if (!showing()) { running = false; light(null); return; }
     var dt = Math.min(0.1, (now - previous) / 1000 || 0);
     previous = now;
     if (!held) { spin += velocity; velocity *= 0.92; spin *= 0.985; step(dt); }
@@ -316,9 +274,6 @@
     var shape = shapes[index % shapes.length];
     canvas.dataset.shape = shape.name;
     light(shape.name);
-    there = parseFloat(layer.style.opacity) > 0.98 ? there + dt : 0;
-    var formed = mode === 'hold' || (mode === 'form' && scatter < 0.5) || (mode === 'break' && scatter < 0.3);
-    title(there > 0.5 && formed ? SHAPES.indexOf(shape.name) + 1 : 0);
     var loose = still ? 0 : smooth(scatter);
     age += dt;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -362,9 +317,9 @@
   var was = false;
   new MutationObserver(function () {
     var is = showing();
-    if (is && !was) { index = 0; mode = 'form'; scatter = 0; age = 0; speed = 1; wanted = null; spin = 0; velocity = 0; there = 0; }
+    if (is && !was) { index = 0; mode = 'form'; scatter = 0; age = 0; speed = 1; wanted = null; spin = 0; velocity = 0; }
     was = is;
-    if (is) start(); else { light(null); title(0); }
+    if (is) start(); else light(null);
   }).observe(layer, { attributes: true, attributeFilter: ['style'] });
   Array.prototype.forEach.call(links, function (link, i) {
     link.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') wanted = SHAPES[i]; });
@@ -374,6 +329,6 @@
   window.addEventListener('scroll', start, { passive: true });
   window.addEventListener('resize', function () { layout(); start(); });
 
-  function begin() { layout(); load(0); (document.fonts ? document.fonts.ready : Promise.resolve()).then(buildReel); }
+  function begin() { layout(); load(0); }
   if (document.readyState === 'complete') begin(); else window.addEventListener('load', begin);
 })();

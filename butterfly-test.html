@@ -6,21 +6,27 @@
 <meta name="robots" content="noindex">
 <title>Butterfly test — Aranya Archive</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; transition: background .4s; }
-  body.dark { background: #000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; transition: background .4s; font: 500 13px ui-monospace, Menlo, monospace; text-transform: uppercase; }
+  body.dark { background: #000; color: #fff; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; }
   canvas.is-ready { opacity: 1; }
-  .controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; gap: 12px; justify-content: center; }
-  button { font: 500 14px ui-monospace, Menlo, monospace; text-transform: uppercase; padding: 12px 18px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; cursor: pointer; }
-  body.dark button { border-color: #fff; background: #000; color: #fff; }
+  canvas.is-ready ~ #loading { display: none; }
+  #loading { position: fixed; left: 0; right: 0; top: 45%; text-align: center; }
+  .controls { position: fixed; left: 12px; right: 12px; bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+  button, .heart { font: inherit; text-transform: uppercase; height: 44px; padding: 0 14px; border: 1px solid #000; border-radius: 8px; background: #fff; color: #000; cursor: pointer; }
+  .heart { box-sizing: border-box; width: 46px; padding: 0; font-size: 19px; line-height: 42px; text-align: center; cursor: default; }
+  body.dark button, body.dark .heart { border-color: #fff; background: #000; color: #fff; }
 </style>
 </head>
 <body>
-<canvas id="butterfly" aria-label="A monarch butterfly flapping its wings"></canvas>
+<canvas id="butterfly" aria-label="A monarch butterfly flying"></canvas>
+<p id="loading">Loading…</p>
 <div class="controls">
-  <button id="stay" type="button">Keep it still</button>
+  <span class="heart" aria-hidden="true" title="The heart button, for size">&#9825;&#xFE0E;</span>
+  <button id="zoom" type="button">Close-up</button>
+  <button id="rest" type="button">Let it rest</button>
   <button id="shade" type="button">Black background</button>
 </div>
-<script type="module" src="assets/js/butterfly.js?v=1"></script>
+<script type="module" src="assets/js/butterfly.js?v=2"></script>
 </body>
 </html>

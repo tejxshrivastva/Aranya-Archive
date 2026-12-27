@@ -66,8 +66,8 @@ wing_v = (ax >= ROOT_X) & ~antenna
 # ---------- pictures of the wings from above and below ----------
 half = ax.max()
 zmin, zmax = V[wing_v, 2].min(), V[wing_v, 2].max()
-PPU = 1024 / (half - ROOT_X)                       # pixels per model unit
-TW, TH = 1024, int(np.ceil((zmax - zmin) * PPU))
+PPU = 512 / (half - ROOT_X)                       # pixels per model unit
+TW, TH = 512, int(np.ceil((zmax - zmin) * PPU))
 
 # many sample points inside every wing triangle stand in for a rasteriser
 bary = []
@@ -114,14 +114,20 @@ def picture(side, top):
         new = ~have & (acc_n > 0)
         rgb[new] = acc_c[new] / acc_n[new][:, None]
         have |= new
-    a = ImageChops.darker(a, a.filter(ImageFilter.MinFilter(11)).filter(ImageFilter.MaxFilter(11)))   # no stray specks
+    a = ImageChops.darker(a, a.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.MaxFilter(7)))   # no stray specks
+    if not top:
+        # a monarch's underside is paler than its back, most of all on the hind wing
+        orange = (rgb[..., 0] > 140) & (rgb[..., 1] > 55) & (rgb[..., 2] < 110)
+        row = np.linspace(0, 1, TH)[:, None]
+        mix = np.where(orange, 0.16 + 0.34 * np.clip((row - 0.4) * 4, 0, 1), 0)[..., None]
+        rgb = rgb * (1 - mix) + np.array([232, 184, 104], np.float32) * mix
     out = Image.fromarray(rgb.astype(np.uint8)).convert('RGBA')
     out.putalpha(a)
     return out
 
 
 # ---------- the wing sheets ----------
-GX, GZ = 36, 44
+GX, GZ = 24, 30
 
 
 def surface(side):
@@ -192,7 +198,7 @@ def body():
     f = F[(~wing_v)[F].any(axis=1) & (np.abs(V[F][:, :, 0]).max(axis=1) < ROOT_X * 1.6) |
           antenna[F].all(axis=1)]
     used = np.unique(f)
-    cell = 0.0065
+    cell = 0.0095
     keys = np.floor(V[used] / cell).astype(np.int64)
     uniq, inv = np.unique(keys, axis=0, return_inverse=True)
     inv = inv.ravel()

@@ -47,7 +47,7 @@ async function show(user) {
       '<tr><td>' + esc(name) + '</td><td>' + n + '</td></tr>')) +
     table('Order requests (sent to WhatsApp)', ['Date', 'Who', 'Items', 'Total'], orders.sort(newest('createdAt')).map((o) =>
       '<tr><td>' + day(o.createdAt) + '</td><td>' + esc(o.name) + '<br><span style="text-transform:none">' + esc(o.email) + '</span></td><td>' +
-      (o.items || []).map((i) => esc(i.name) + ' × ' + esc(i.qty)).join('<br>') + '</td><td>' + inr(o.total) + '</td></tr>')) +
+      [].concat(o.items || []).filter(Boolean).map((i) => esc(i.name) + ' × ' + esc(i.qty)).join('<br>') + '</td><td>' + inr(o.total) + '</td></tr>')) +
     table('Enquiries', ['Date', 'Email'], inquiries.sort(newest('createdAt')).map((q) =>
       '<tr><td>' + day(q.createdAt) + '</td><td class="plain">' + esc(q.email) + '</td></tr>'));
 }

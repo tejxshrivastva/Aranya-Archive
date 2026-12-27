@@ -181,7 +181,7 @@
       var mapped = src.map(function (r) {
         return {
           id: r[0], name: r[1], price: r[3],
-          img: 'media/products/plant-' + r[0] + '.webp?v=3',   // bump when pictures are replaced
+          img: 'media/products/plant-' + r[0] + '.webp?v=4',   // bump when pictures are replaced
           catLabel: catLabel(r[2]), desc: r[4],
           light: r[5], water: r[6],
           lightText: LIGHT_TEXT[r[5]], waterText: WATER_TEXT[r[6]],
@@ -195,7 +195,7 @@
     var out = DATA.map(function (r) {
       return {
         id: r[0], name: r[1], price: r[2],
-        img: 'media/products/' + prefix + r[0] + '.webp' + (page === 'pedestals' ? '?v=4' : '?v=2'),   // bump when pictures are replaced
+        img: 'media/products/' + prefix + r[0] + '.webp' + (page === 'pedestals' ? '?v=5' : '?v=3'),   // bump when pictures are replaced
         catLabel: CAT_NOUN[page], desc: r[3], hasCare: false
       };
     });

@@ -471,6 +471,7 @@ button { font-family: inherit; }
 .card__media { position: relative; aspect-ratio: 1 / 1; margin: 5cqw 5cqw 0; }        /* not clipped: a hovered plant grows into the card's margin */
 .card__plant { position: absolute; inset: 0; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
 .card__plant img { position: absolute; max-width: none; height: auto; pointer-events: none; }   /* its see-through edges may reach past the card */
+.card { overflow: clip; }   /* ...but never past the card itself, or phones widen the whole page */
 
 /* the notches: the page colour bitten out of both edges */
 .card__cut { position: relative; height: 35px; }

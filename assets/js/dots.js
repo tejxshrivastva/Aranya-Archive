@@ -222,9 +222,10 @@
   var cursor = { x: 0, y: 0, vx: 0, vy: 0, on: false, strength: 0 };
   var trail = [];
   var wind = new Float32Array(GUSTS * 3), windMove = new Float32Array(GUSTS * 2);
-  function reach() { return box.gust * 0.22; }
-  hero.addEventListener('pointermove', function (e) {
-    var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  var finger = false;                                  // a fingertip hides what is under it, so it blows wider than the cursor
+  function reach() { return box.gust * (finger ? 0.42 : 0.22); }
+  function move(clientX, clientY) {
+    var r = canvas.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
     if (cursor.on) {
       cursor.vx += ((x - cursor.x) * 2.6 - cursor.vx) * 0.5;
       cursor.vy += ((y - cursor.y) * 2.6 - cursor.vy) * 0.5;
@@ -236,8 +237,24 @@
       trail.unshift({ x: x, y: y, vx: cursor.vx * cut, vy: cursor.vy * cut, age: 0 });
       trail.length = Math.min(trail.length, GUSTS - 1);
     }
+  }
+  hero.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch') return;
+    finger = false; move(e.clientX, e.clientY);
   });
-  ['pointerleave', 'pointercancel'].forEach(function (k) { hero.addEventListener(k, function () { cursor.on = false; }); });
+  ['pointerleave', 'pointercancel'].forEach(function (k) {
+    hero.addEventListener(k, function (e) { if (e.pointerType !== 'touch') cursor.on = false; });
+  });
+  /* touch events keep coming while the page scrolls; pointer events stop */
+  hero.addEventListener('touchstart', function (e) {
+    var t = e.touches[0];
+    finger = true; cursor.on = false; cursor.vx = cursor.vy = 0;
+    move(t.clientX, t.clientY);
+    trail.unshift({ x: cursor.x, y: cursor.y, vx: 0, vy: 0, age: 0.1 });   // a tap alone scatters them
+    trail.length = Math.min(trail.length, GUSTS - 1);
+  }, { passive: true });
+  hero.addEventListener('touchmove', function (e) { move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(function (k) { hero.addEventListener(k, function () { cursor.on = false; }, { passive: true }); });
   function blow(dt) {
     cursor.strength += ((cursor.on && !still ? 1 : 0) - cursor.strength) * Math.min(1, dt * 5);
     cursor.vx *= 0.9; cursor.vy *= 0.9;

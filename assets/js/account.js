@@ -84,10 +84,10 @@ function signedOut() {
 }
 
 /* ---------- the button in the header and the profile panel ---------- */
-let btn, panel;
+let btn, panel, menuBtn;
 function build() {
   const css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = 'assets/css/account.css?v=1';
+  css.rel = 'stylesheet'; css.href = 'assets/css/account.css?v=2';
   document.head.appendChild(css);
 
   btn = document.createElement('button');
@@ -96,6 +96,15 @@ function build() {
   const actions = document.querySelector('.nav__actions');
   if (!actions) return false;
   actions.prepend(btn);
+
+  const menu = document.querySelector('.mobile-menu');      // phones can sign in from the menu too
+  if (menu) {
+    menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'mobile-menu__sign';
+    menu.append(menuBtn);
+    menuBtn.addEventListener('click', () => { menu.classList.remove('open'); btn.click(); });
+  }
 
   panel = document.createElement('div');
   panel.className = 'account hidden';
@@ -121,6 +130,7 @@ function build() {
 function render() {
   if (!btn) return;
   btn.textContent = user ? (user.displayName || 'Account').split(' ')[0] : 'Sign in';
+  if (menuBtn) menuBtn.textContent = user ? 'Your profile' : 'Sign in with Google';
   panel.classList.toggle('hidden', !open || !user);
   if (!open || !user) return;
 
@@ -136,7 +146,8 @@ function render() {
       '</div>' +
       '<p class="account__label">[ Loved · ' + loved.length + ' ]</p>' +
       (loved.length ? '<ul class="account__list">' + loved.map((p) =>
-        '<li><span class="account__name">' + esc(p.name) + '</span><span>' + inr(p.price) + '</span>' +
+        '<li><a class="account__thumb" href="product.html?id=' + encodeURIComponent(p.id) + '" tabindex="-1" aria-hidden="true"><img style="' + p.fit + '" src="' + esc(p.img) + '" alt=""></a>' +
+        '<span class="account__name">' + esc(p.name) + '<span>' + inr(p.price) + '</span></span>' +
         '<button type="button" data-tobag="' + esc(p.id) + '">+ Bag</button>' +
         '<button type="button" data-unlove="' + esc(p.id) + '" aria-label="Remove from loved">×</button></li>').join('') + '</ul>'
         : '<p class="account__empty">Tap a heart on any item and it is kept here.</p>') +

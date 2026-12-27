@@ -6,7 +6,7 @@
 
    On the site they live only in the product section: the canvas is clipped to whatever part of it is on
    screen, clicks pass straight through, and a butterfly that has sat down scrolls with the page. */
-const section = document.getElementById('catalog');
+const section = document.getElementById('catalog') || document.getElementById('product');
 let canvas = document.getElementById('butterfly');                  // the test page brings its own
 const onSite = !canvas;
 

@@ -29,6 +29,7 @@
   var VERT = [
     '#version 300 es',
     'in vec3 aPos; in vec4 aNrm; in float aLum;',
+    'uniform vec3 uDrifts[7];',
     'uniform float uLoose, uYaw, uTime, uSpacing, uTone;',                                        // uLoose: 0 = the figure, 1 = spread out
     'uniform vec2 uRes, uCentre, uShift; uniform float uScale, uDpr; uniform bool uDepthPass;',
     'uniform vec3 uWind[' + GUSTS + ']; uniform vec2 uWindMove[' + GUSTS + ']; uniform float uReach, uPuff;',   // gusts: x y strength
@@ -51,12 +52,10 @@
     '  vec2 home = vec2(hash(id + 3u), hash(id + 5u));',
     '  vec2 away = home * uRes * 1.08 - uRes * 0.04;',                                      // one in five: a thin dusting everywhere
     '  if (hash(id + 15u) > 0.22) {',                                                        // the rest gather loosely in a few places
-    '    vec3 drifts[7] = vec3[7](vec3(0.14, 0.34, 0.13), vec3(0.33, 0.70, 0.19), vec3(0.50, 0.20, 0.09), vec3(0.66, 0.46, 0.24),',
-    '                             vec3(0.87, 0.22, 0.11), vec3(0.85, 0.76, 0.16), vec3(0.09, 0.84, 0.08));',   // x, y, spread
     '    int c = int(hash(id + 17u) * 6.999);',
-    '    float far = drifts[c].z * 0.7 * sqrt(-2.0 * log(max(home.x, 0.0005))), turn_ = home.y * 6.2831853 + uTime * 0.05;',
+    '    float far = uDrifts[c].z * 0.7 * sqrt(-2.0 * log(max(home.x, 0.0005))), turn_ = home.y * 6.2831853 + uTime * 0.05;',
     '    vec2 wander = 0.045 * vec2(sin(uTime * 0.17 + float(c) * 2.3), cos(uTime * 0.13 + float(c) * 1.7));',
-    '    away = (drifts[c].xy + wander) * uRes + far * uRes.y * vec2(cos(turn_) * 1.35, sin(turn_) * 0.8);',
+    '    away = (uDrifts[c].xy + wander) * uRes + far * uRes.y * vec2(cos(turn_) * 1.35, sin(turn_) * 0.8);',
     '  }',
     '  away += 0.05 * uRes.y * vec2(sin(away.y / uRes.y * 9.0 + uTime * 0.3), sin(away.x / uRes.y * 7.0 - uTime * 0.24));',   // soft folds, like smoke
     '  away += 16.0 * uDpr * vec2(sin(uTime * 0.42 + h * 40.0), cos(uTime * 0.36 + g * 40.0));',
@@ -114,7 +113,7 @@
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(program)); return; }
   gl.useProgram(program);
   var U = {}, A = {};
-  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uTone', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uPuff', 'uDepthPass']
+  ['uLoose', 'uYaw', 'uTime', 'uSpacing', 'uTone', 'uRes', 'uCentre', 'uShift', 'uScale', 'uDpr', 'uWind', 'uWindMove', 'uReach', 'uPuff', 'uDepthPass', 'uDrifts']
     .forEach(function (k) { U[k] = gl.getUniformLocation(program, k); });
   ['aPos', 'aNrm', 'aLum'].forEach(function (k) {
     A[k] = gl.getAttribLocation(program, k);
@@ -189,10 +188,25 @@
   var PLACE = small ? { x: 0.5, y: 0.747, halfW: 0.365, halfH: 0.429 }
                     : { x: 0.667, y: 0.271, halfW: 0.204, halfH: 0.233 };
   var box = { w: 0, h: 0, x: 0, y: 0, halfW: 0, halfH: 0, gust: 0, dpr: 1, floor: 0 };
+  /* where the loose dots settle: thick in the empty parts of the page, thin over the words. x, y, spread (shares of the screen) */
+  var EMPTY_WIDE = new Float32Array([0.36,0.12,0.11,  0.56,0.27,0.19,  0.84,0.13,0.14,  0.16,0.50,0.14,  0.40,0.50,0.15,  0.93,0.40,0.10,  0.73,0.08,0.09]);
+  var EMPTY_TALL = new Float32Array([0.74,0.10,0.15,  0.66,0.27,0.17,  0.18,0.40,0.13,  0.48,0.36,0.14,  0.87,0.47,0.11,  0.10,0.62,0.09,  0.90,0.65,0.08]);
+  var upright = window.matchMedia('(max-width: 820px) and (orientation: portrait)');
   function layout() {
     var w = hero.clientWidth, h = hero.clientHeight;
     box.dpr = Math.min(window.devicePixelRatio || 1, 2);
     box.w = w; box.h = h;
+    box.drifts = upright.matches ? EMPTY_TALL : EMPTY_WIDE;
+    if (upright.matches) {                       // on an upright phone the figure stands where the plant stood, behind the name
+      var u = Math.min(w, h * 0.52), links_ = hero.querySelector('.hero__menu');
+      var base = h - u * 0.37, ceiling = links_ ? links_.offsetTop + links_.offsetHeight + 12 : 24;
+      box.halfW = u * 0.49;
+      box.halfH = Math.min(u * 0.5, (base - ceiling) / 2);
+      box.x = w / 2; box.y = base - box.halfH;
+      box.gust = Math.min(box.halfH, box.halfW * 1.05);
+      canvas.width = Math.round(w * box.dpr); canvas.height = Math.round(h * box.dpr);
+      return;
+    }
     var name = hero.querySelector('.hero__title'), words = name && name.offsetParent;
     box.floor = name ? words.offsetTop + name.offsetTop + name.offsetHeight * 17.8 / 150 : h;   // where the letters of the name start
     box.halfW = w * PLACE.halfW;
@@ -298,6 +312,7 @@
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     point(shape);
     gl.uniform1f(U.uLoose, loose);
+    gl.uniform3fv(U.uDrifts, box.drifts);
     gl.uniform1f(U.uTime, now / 1000);
     gl.uniform1f(U.uYaw, spin + (still ? 0 : Math.sin(now / 1000 * 0.3) * SWAY));
     gl.uniform1f(U.uSpacing, shape.spacing);

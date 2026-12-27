@@ -48,7 +48,10 @@
     var f = foot.getBoundingClientRect(), n = name.getBoundingClientRect();
     var headBottom = n.top - f.top + n.height * 17.8 / 150 - 8;            // 17.8 of 150: where the letters start
     var h = 430;
-    if (window.innerWidth > 820) {
+    if (window.innerWidth <= 820) {                                        // the flower fits between the email box and the name
+      h = Math.max(300, Math.min(560, (headBottom - (form.getBoundingClientRect().bottom - f.top) - 4) / 0.38));
+      h = Math.max(h, (f.height - headBottom) / 0.57 + 4);
+    } else {
       var room = form.getBoundingClientRect().left - (f.left + f.width * 0.483) - 8;      // stop short of the email box
       h = Math.max(460, Math.min(860, f.height * 0.76));
       h = Math.min(h, room * 2 * 1400 / 884, (headBottom - (list.getBoundingClientRect().bottom - f.top)) / 0.38);   // never over the list

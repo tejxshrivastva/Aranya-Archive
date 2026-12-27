@@ -19,8 +19,17 @@
 .account__empty { margin: 0; }
 .account__list { list-style: none; margin: 0; padding: 0; }
 .account__list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #000; }
-.account__name { flex: 1; min-width: 0; }
-.account__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.account__name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.account__thumb { flex: none; position: relative; width: 56px; height: 56px; overflow: hidden; }
+.account__card .account__thumb { border: 0; border-radius: 0; padding: 0; min-height: 56px; }
+.account__card .account__thumb:hover { background: none; }
+.account__thumb img { position: absolute; max-width: none; height: auto; }
+.account__foot { display: flex; gap: 8px; margin-top: 20px; }
+.account__card .account__foot > * { flex: 1; min-height: 44px; line-height: 42px; text-align: center; }
+.account__head { padding-bottom: 16px; border-bottom: 1px solid #000; }
+.account__list + .account__label, .account__empty + .account__label { border-top: 1px solid #000; padding-top: 18px; }
+.account__list li { border-top: 0; gap: 12px; }
+@media (max-width: 559px) { .account { padding: 72px 10px 10px; } }
 
 /* ---------- admin ---------- */
 .admin { min-height: 100vh; background: #000; padding: var(--gutter); font-family: var(--font-ticket); text-transform: uppercase; font-size: 12.5px; line-height: 18px; color: #000; }

@@ -175,31 +175,52 @@
   var page = window.ARANYA_PAGE || 'home';
   var gridEl, chipsEl, searchInput, countEl;
 
+  var KINDS = {                                   // the five collections
+    botanicals: { label: 'Botanicals', href: 'index.html#catalog' },
+    vessels:    { label: 'Vessels',    href: 'vessels.html',    data: VESSELS,   prefix: 'vessel-',   v: '?v=3' },
+    seeds:      { label: 'Seeds',      href: 'seeds.html',      data: SEEDS,     prefix: 'seed-',     v: '?v=3' },
+    pedestals:  { label: 'Pedestals',  href: 'pedestals.html',  data: PEDESTALS, prefix: 'pedestal-', v: '?v=5' },
+    care:       { label: 'Care',       href: 'care.html',       data: CARE,      prefix: 'care-',     v: '?v=3' }
+  };
+  function plantItem(r) {
+    return {
+      id: r[0], kind: 'botanicals', cat: r[2], name: r[1], price: r[3],
+      img: 'media/products/plant-' + r[0] + '.webp?v=4',   // bump when pictures are replaced
+      catLabel: catLabel(r[2]), desc: r[4],
+      light: r[5], water: r[6],
+      lightText: LIGHT_TEXT[r[5]], waterText: WATER_TEXT[r[6]],
+      hasCare: true
+    };
+  }
+  function goodsItem(kind, r) {
+    var k = KINDS[kind];
+    return {
+      id: r[0], kind: kind, cat: kind, name: r[1], price: r[2],
+      img: 'media/products/' + k.prefix + r[0] + '.webp' + k.v,
+      catLabel: CAT_NOUN[kind], desc: r[3], hasCare: false
+    };
+  }
+  function kindItems(kind) {
+    return kind === 'botanicals' ? PLANTS.map(plantItem) : KINDS[kind].data.map(function (r) { return goodsItem(kind, r); });
+  }
+  function findProduct(id) {
+    for (var kind in KINDS) {
+      var list = kindItems(kind);
+      for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) {
+        var it = list[i];
+        it.fit = fitStyle(it);
+        return it;
+      }
+    }
+    return null;
+  }
+  function itemURL(id) { return 'product.html?id=' + encodeURIComponent(id); }
+
   function currentList() {
     if (page === 'home') {
-      var src = activeCategory === 'all' ? PLANTS : PLANTS.filter(function (r) { return r[2] === activeCategory; });
-      var mapped = src.map(function (r) {
-        return {
-          id: r[0], name: r[1], price: r[3],
-          img: 'media/products/plant-' + r[0] + '.webp?v=4',   // bump when pictures are replaced
-          catLabel: catLabel(r[2]), desc: r[4],
-          light: r[5], water: r[6],
-          lightText: LIGHT_TEXT[r[5]], waterText: WATER_TEXT[r[6]],
-          hasCare: true
-        };
-      });
-      return filterSearch(mapped);
+      return filterSearch(kindItems('botanicals').filter(function (it) { return activeCategory === 'all' || it.cat === activeCategory; }));
     }
-    var DATA = { seeds: SEEDS, vessels: VESSELS, pedestals: PEDESTALS, care: CARE }[page] || [];
-    var prefix = { seeds: 'seed-', vessels: 'vessel-', pedestals: 'pedestal-', care: 'care-' }[page];
-    var out = DATA.map(function (r) {
-      return {
-        id: r[0], name: r[1], price: r[2],
-        img: 'media/products/' + prefix + r[0] + '.webp' + (page === 'pedestals' ? '?v=5' : '?v=3'),   // bump when pictures are replaced
-        catLabel: CAT_NOUN[page], desc: r[3], hasCare: false
-      };
-    });
-    return filterSearch(out);
+    return KINDS[page] ? filterSearch(kindItems(page)) : [];
   }
 
   function filterSearch(items) {
@@ -490,12 +511,9 @@
   }
 
   var WATER_LINE = ['', 'Water sparingly', 'Water weekly', 'Keep moist'];
-  var ADD_LABEL = '[+] Add to bag', ADDED_LABEL = '[\u2713] Added';
+  var ADD_LABEL = '[+] Add<span class="card__more"> to bag</span>', ADDED_LABEL = '[\u2713] Added';
 
-  function cardHTML(it) {
-    var isWished = !!wishlist[it.id];
-    var isAdded = !!added[it.id];
-    /* scale each cut-out by what is visible in it, so every plant fills its ticket and stands on the same line */
+  function fitStyle(it) {
     var g = GEOM[it.id] || [500, 60, 960, 500, 360, 150, 850];
     // plants fill their ticket; everything else is a little smaller and centred
     var s = Math.min((it.hasCare ? 0.92 : 0.86) / ((g[6] - g[5]) / 1000), (it.hasCare ? 0.94 : 0.9) / ((g[2] - g[1]) / 1000));
@@ -503,13 +521,21 @@
     if (it.id === 'pd7') foot = 0.5 + (g[2] - g[1]) / 2000 * s;   // a wall shelf has no floor: centre it
     var fit = 'width:' + (s * 100).toFixed(1) + '%;left:' + ((0.5 - (g[5] + g[6]) / 2000 * s) * 100).toFixed(1) +
               '%;top:' + ((foot - g[2] / 1000 * s) * 100).toFixed(1) + '%';
+    return fit;
+  }
+
+  function cardHTML(it) {
+    var isWished = !!wishlist[it.id];
+    var isAdded = !!added[it.id];
+    /* scale each cut-out by what is visible in it, so every plant fills its ticket and stands on the same line */
+    var fit = fitStyle(it);
 
     return '' +
     '<article class="card' + (it.hasCare ? '' : ' card--goods') + '" data-id="' + esc(it.id) + '">' +
-      '<div class="card__media"><div class="card__plant"><img style="' + fit + '" src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div></div>' +
+      '<a class="card__media" href="' + itemURL(it.id) + '"><div class="card__plant"><img style="' + fit + '" src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" loading="lazy" decoding="async"></div></a>' +
       '<div class="card__cut" aria-hidden="true"></div>' +
       '<div class="card__body">' +
-        '<h3 class="card__name">' + esc(it.name) + '</h3>' +
+        '<h3 class="card__name"><a href="' + itemURL(it.id) + '">' + esc(it.name) + '</a></h3>' +
         '<div class="card__row"><span class="card__cat">' + esc(it.catLabel) + '</span><span class="card__price">' + fINR(it.price) + '</span></div>' +
         '<div class="card__rule" aria-hidden="true"></div>' +
         '<p class="card__desc">' + esc(it.desc) + '</p>' +
@@ -520,23 +546,6 @@
         '</div>' +
       '</div>' +
     '</article>';
-  }
-
-  /* Pointer parallax on plant image */
-  function attachParallax() {
-    var cards = gridEl.querySelectorAll('.card');
-    for (var i = 0; i < cards.length; i++) {
-      (function (card) {
-        var plant = card.querySelector('.card__plant');
-        card.addEventListener('mousemove', function (e) {
-          var r = card.getBoundingClientRect();
-          var dx = (e.clientX - r.left) / r.width - 0.5;
-          var dy = (e.clientY - r.top) / r.height - 0.5;
-          if (plant) plant.style.transform = 'translate(' + (dx * 16) + 'px,' + (dy * 12 - 6) + 'px) scale(1.06)';
-        });
-        card.addEventListener('mouseleave', function () { if (plant) plant.style.transform = ''; });
-      })(cards[i]);
-    }
   }
 
   /* One entrance for everything below the first screen: a short rise and fade, neighbours one after another. */
@@ -585,7 +594,6 @@
     if (viewMode === 'cards') {                       // the original product cards
       clearShelf(); fieldUnits = []; gridEl.style.height = '';
       gridEl.innerHTML = list.map(cardHTML).join('');
-      attachParallax();
       fadePictures(gridEl);
       if (!quiet) enter(gridEl.children);
       return;
@@ -745,7 +753,8 @@
     for (i = 0; i < els.length; i++) {
       if (els[i].getAttribute('data-add') !== sid) continue;
       els[i].classList.toggle('is-added', on);
-      els[i].textContent = els[i].classList.contains('card__add') ? (on ? ADDED_LABEL : ADD_LABEL) : (on ? 'Added to bag ✓' : 'Add to bag');
+      if (els[i].classList.contains('card__add')) els[i].innerHTML = on ? ADDED_LABEL : ADD_LABEL;
+      else els[i].textContent = on ? 'Added to bag ✓' : 'Add to bag';
     }
   }
 
@@ -765,18 +774,12 @@
     saveJSON(LS_WISH, wishlist);
   }
 
-  function findProduct(id) {
-    var all = PLANTS.map(function (r) { return { id: r[0], name: r[1], price: r[3] }; })
-      .concat(SEEDS.concat(VESSELS, PEDESTALS, CARE).map(function (r) { return { id: r[0], name: r[1], price: r[2] }; }));
-    for (var i = 0; i < all.length; i++) if (String(all[i].id) === String(id)) return all[i];
-    return null;
-  }
-
-  function addToCart(id) {
+  function addToCart(id, qty) {
+    qty = qty || 1;
     var p = findProduct(id);
     if (!p) return;
     var cur = bag[id];
-    bag[id] = cur ? { id: p.id, name: p.name, price: p.price, qty: cur.qty + 1 } : { id: p.id, name: p.name, price: p.price, qty: 1 };
+    bag[id] = { id: p.id, name: p.name, price: p.price, qty: (cur ? cur.qty : 0) + qty };
     saveJSON(LS_BAG, bag);
     bagOpen = true;
     added[id] = true;
@@ -842,7 +845,9 @@
     }
 
     var itemsHTML = arr.map(function (it) {
+      var p = findProduct(it.id);
       return '<div class="bag__item">' +
+        (p ? '<a class="bag__thumb" href="' + itemURL(it.id) + '" tabindex="-1" aria-hidden="true"><img style="' + p.fit + '" src="' + esc(p.img) + '" alt=""></a>' : '') +
         '<div class="bag__item-info">' +
           '<div class="bag__item-name">' + esc(it.name) + '</div>' +
           '<div class="bag__item-each">' + fINR(it.price) + ' each</div>' +
@@ -861,7 +866,7 @@
       '<div class="bag"><div>' +
         '<div class="bag__head">' +
           '<span class="bag__head-title">Your bag <span>(' + count + ')</span></span>' +
-          '<button class="bag__min" data-bag-toggle aria-label="Minimize"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></button>' +
+          '<button class="bag__min" data-bag-toggle>Close ×</button>' +
         '</div>' +
         '<div class="bag__items">' + itemsHTML + '</div>' +
         '<div class="bag__foot">' +
@@ -887,6 +892,8 @@
       burger.addEventListener('click', function () { menu.classList.toggle('open'); });
       var mlinks = menu.querySelectorAll('a');
       for (var i = 0; i < mlinks.length; i++) mlinks[i].addEventListener('click', function () { menu.classList.remove('open'); });
+      var head = document.querySelector('.site-header');
+      head.addEventListener('click', function (e) { if (e.target === head) menu.classList.remove('open'); });
     }
     if (!nav) return;
     var ticking = false;
@@ -901,6 +908,8 @@
         var foot = document.querySelector('.footer');
         var atFoot = !!foot && foot.getBoundingClientRect().top <= 80;        // the last screen stands on its own, like the first
         var atTop = !!hero && (cat ? cat.getBoundingClientRect().top > 80 : y < hero.offsetHeight - 80);
+        var sheet = document.querySelector('.pdp__sheet');       // on phones the product sheet fills the first screen
+        if (sheet && window.matchMedia('(max-width: 559px)').matches) atTop = sheet.getBoundingClientRect().bottom > 80;
         if (header) header.classList.toggle('is-hidden', atTop || atFoot);
         ticking = false;
       });
@@ -920,7 +929,10 @@
     if (!hero || !note) return;
     var key = window.matchMedia('(max-width: 820px)').matches ? 'mobile' : 'desktop';
     var editing = /[?&]text(=|&|$)/.test(location.search), STORE = 'aranya.note.' + key;
-    if (key === 'mobile') note.textContent = note.getAttribute('data-short');   // the whole story cannot fit a phone
+    var stacked = window.matchMedia('(max-width: 820px) and (orientation: portrait)');
+    var story = note.textContent;
+    function words() { note.textContent = key === 'mobile' && !stacked.matches ? note.getAttribute('data-short') : story; }
+    words();
     var cfg = {};
     Object.keys(NOTE_PLACE[key]).forEach(function (k) { cfg[k] = NOTE_PLACE[key][k]; });
     if (editing) {
@@ -950,7 +962,7 @@
         return lines * line;
       }
       var used = measure();
-      while (used > height + 2 && size > 8) { size -= 0.25; used = measure(); }
+      while (used > height + 2 && size > 7) { size -= 0.25; used = measure(); }
       while (used < height * 0.9 && size < 22) {
         size += 0.25; used = measure();
         if (used > height + 2) { size -= 0.25; measure(); break; }
@@ -958,8 +970,15 @@
       return height / lines;
     }
     function layout() {
-      var W = hero.clientWidth, H = hero.clientHeight, top, height;
-      if (cfg.y === undefined) {
+      var W = hero.clientWidth, H = hero.clientHeight, top, height, left = cfg.x * W, width = cfg.w * W;
+      words();
+      if (stacked.matches && !editing) {
+        var links = hero.querySelector('.hero__menu'), box_ = hero.querySelector('.hero__content');
+        var name = hero.querySelector('.hero__title'), pad = parseFloat(getComputedStyle(hero).paddingLeft);
+        left = pad; width = W - 2 * pad;
+        top = links.offsetTop + links.offsetHeight + 14;
+        height = Math.max(26, box_.offsetTop + name.offsetTop - 10 - top);
+      } else if (cfg.y === undefined) {
         var fit = autoFit();
         top = fit.top; height = Math.max(26, fit.bottom - fit.top);
       } else {
@@ -967,11 +986,11 @@
         var menu = hero.querySelector('.hero__menu');
         if (key === 'mobile' && !editing && menu) top = Math.max(top, menu.offsetTop + menu.offsetHeight + 14);
       }
-      note.style.width = (cfg.w * W).toFixed(2) + 'px';
+      note.style.width = width.toFixed(2) + 'px';
       var line = fitStory(height);
       shown.y = top / H; shown.h = height / H;
       note.style.lineHeight = line + 'px';
-      var box = { left: cfg.x * W, top: top, width: cfg.w * W, height: height };
+      var box = { left: left, top: top, width: width, height: height };
       [note, frame].forEach(function (el) { if (el) Object.keys(box).forEach(function (k) { el.style[k] = box[k].toFixed(2) + 'px'; }); });
       if (read) read.textContent = key + '  x ' + pct(cfg.x) + '  y ' + pct(shown.y) + '  w ' + pct(cfg.w) + '  h ' + pct(shown.h) + '  screen ' + W + '×' + H;
     }
@@ -1200,6 +1219,96 @@
     });
   }
 
+  /* ---------------------------------------------------------------------
+     PRODUCT PAGE (product.html?id=…)
+     --------------------------------------------------------------------- */
+  function renderProduct() {
+    var host = document.getElementById('product');
+    if (!host) return;
+    var id = (location.search.match(/[?&]id=([^&]+)/) || [])[1];
+    var it = findProduct(id ? decodeURIComponent(id) : 1) || findProduct(1);
+    var kind = KINDS[it.kind], wished = !!wishlist[it.id];
+    document.title = it.name + ' — Aranya Archive';
+    var tale = (window.ARANYA_STORIES || {})[it.id];
+
+    var care = it.hasCare ? '<p class="pdp__careline">' + esc(it.lightText) + ' / ' + esc(WATER_LINE[it.water]) + '</p>' +
+      '<div class="pdp__care"><div><span>Light</span><strong>' + esc(it.lightText) + '</strong></div>' +
+      '<div><span>Water</span><strong>' + esc(it.waterText) + '</strong></div></div>' : '';
+
+    var list = kindItems(it.kind), at = 0, i;
+    for (i = 0; i < list.length; i++) if (String(list[i].id) === String(it.id)) at = i;
+    var after = list.slice(at + 1).concat(list.slice(0, at));                  // the ones that follow it, going round
+    var same = after.filter(function (o) { return o.cat === it.cat; });
+    var more = same.concat(after.filter(function (o) { return o.cat !== it.cat; })).slice(0, 4);
+
+    host.innerHTML =
+      '<nav class="pdp__crumbs" aria-label="Breadcrumb"><a href="' + kind.href + '">' + kind.label + '</a>' +
+        (it.hasCare ? '<span>/</span><span>' + esc(it.catLabel) + '</span>' : '') + '<span>/</span><span>' + esc(it.name) + '</span></nav>' +
+      '<article class="pdp__sheet">' +
+        '<a class="pdp__close" href="' + kind.href + '" aria-label="Close">×</a>' +
+        '<div class="pdp__media"><img style="' + it.fit + '" src="' + esc(it.img) + '" alt="' + esc(it.name) + '" width="500" height="500" fetchpriority="high"></div>' +
+        '<i class="pdp__notch pdp__notch--top" aria-hidden="true"></i><i class="pdp__notch pdp__notch--bottom" aria-hidden="true"></i>' +
+        '<div class="pdp__info">' +
+          '<h1 class="pdp__name">' + esc(it.name) + '</h1>' +
+          '<p class="pdp__cat">[ ' + esc(it.catLabel) + ' ]</p>' +
+          '<p class="pdp__price">' + fINR(it.price) + '</p>' +
+          '<p class="pdp__desc">' + esc(it.desc) + '</p>' +
+          (tale ? '<div class="pdp__story"><span class="pdp__label">[ The legend ]</span><p class="pdp__tale" lang="en">' + esc(tale) + '</p></div>' : '') +
+          care +
+          '<div class="pdp__buy">' +
+            '<div class="pdp__actions">' +
+              '<div class="pdp__qty"><button type="button" data-step="-1" aria-label="Fewer">−</button><span id="qty">1</span><button type="button" data-step="1" aria-label="More">+</button></div>' +
+              '<button type="button" class="pdp__add">[+] Add to bag</button>' +
+              '<button type="button" class="card__wish' + (wished ? ' is-wished' : '') + '" data-wish="' + esc(it.id) + '" aria-label="Save to wishlist" aria-pressed="' + wished + '"></button>' +
+            '</div>' +
+            '<p class="pdp__note">Orders are confirmed with you on WhatsApp</p>' +
+          '</div>' +
+        '</div>' +
+      '</article>' +
+      '<section class="pdp__more"><h2>More ' + esc(it.hasCare ? it.catLabel.toLowerCase() : kind.label.toLowerCase()) + '</h2>' +
+        '<div class="grid">' + more.map(cardHTML).join('') + '</div></section>';
+
+    var qty = 1, out = host.querySelector('#qty'), add = host.querySelector('.pdp__add'), timer;
+    host.querySelector('.pdp__qty').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-step]');
+      if (!b) return;
+      qty = Math.min(20, Math.max(1, qty + Number(b.getAttribute('data-step'))));
+      out.textContent = qty;
+    });
+    add.addEventListener('click', function () {
+      addToCart(it.id, qty);
+      add.textContent = '[\u2713] Added';
+      clearTimeout(timer);
+      timer = setTimeout(function () { add.textContent = '[+] Add to bag'; }, 1600);
+    });
+    var close = host.querySelector('.pdp__close');
+    close.addEventListener('click', function (e) {               // back to where you were, scrolled where you left it
+      if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+    fadePictures(host);
+
+    /* beside the picture, the legend is set as large as fills the card without stretching it */
+    var info = host.querySelector('.pdp__info'), words = host.querySelector('.pdp__tale'), buy = host.querySelector('.pdp__buy');
+    function fitTale() {
+      if (!words) return;
+      words.style.fontSize = '';
+      if (!window.matchMedia('(min-width: 1000px)').matches) return;
+      var room = Math.max(600, Math.min(720, window.innerHeight - 160)), size = 13;
+      var bottom = parseFloat(getComputedStyle(info).paddingBottom);
+      buy.style.marginTop = '0';
+      while (size <= 20) {
+        words.style.fontSize = size + 'px';
+        if (buy.offsetTop + buy.offsetHeight + bottom > room) break;
+        size += 0.5;
+      }
+      words.style.fontSize = Math.max(13, size - 0.5) + 'px';
+      buy.style.marginTop = '';
+    }
+    fitTale();
+    window.addEventListener('resize', fitTale);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTale);
+  }
+
   /* The last screen plays its entrance each time it comes into view */
   function initFooter() {
     var foot = document.querySelector('.footer');
@@ -1250,6 +1359,7 @@
     renderChips();
     enter(document.querySelectorAll('.catalog__kicker, .catalog__headline, .catalog__count, .chip, .controls__search'));
     renderGrid();
+    renderProduct();
     initField();
     renderBag();
     initNav();
@@ -1257,6 +1367,7 @@
     initHeroParallax();
     initHeroSnap();
     initDelegation();
+    if (bagWrap) bagWrap.addEventListener('click', function (e) { if (e.target === bagWrap && bagOpen) toggleBag(); });
     initConsultForm();
     initFooter();
   }
@@ -1279,7 +1390,7 @@
   function loadAccounts() {                    // sign-in waits until the page itself has arrived
     function add() {
       var s = document.createElement('script');
-      s.type = 'module'; s.src = 'assets/js/account.js?v=1';
+      s.type = 'module'; s.src = 'assets/js/account.js?v=2';
       document.body.appendChild(s);
     }
     function soon() { window.requestIdleCallback ? requestIdleCallback(add, { timeout: 2000 }) : setTimeout(add, 600); }

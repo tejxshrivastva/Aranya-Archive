@@ -7,7 +7,12 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function onlyProfileFields() {
       return request.resource.data.keys().hasOnly(['name', 'email', 'photo', 'bag', 'loved', 'createdAt', 'lastSeen'])
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 2000
+        && request.resource.data.bag is map && request.resource.data.bag.size() <= 100
+        && request.resource.data.loved is map && request.resource.data.loved.size() <= 300
+        && request.resource.data.lastSeen is timestamp;
     }
 
     // one profile per person: theirs to read and change; admins may read
@@ -22,7 +27,10 @@ service cloud.firestore {
     match /orders/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'items', 'total', 'createdAt'])
-        && request.resource.data.items is list && request.resource.data.items.size() <= 100
+        && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.total is number && request.resource.data.total >= 0
         && request.resource.data.createdAt == request.time;
       allow read: if isAdmin();
     }
@@ -31,6 +39,7 @@ service cloud.firestore {
     match /inquiries/{id} {
       allow create: if request.resource.data.keys().hasOnly(['email', 'createdAt'])
         && request.resource.data.email is string && request.resource.data.email.size() < 200
+        && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
         && request.resource.data.createdAt == request.time;
       allow read: if isAdmin();
     }

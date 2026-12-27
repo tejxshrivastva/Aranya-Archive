@@ -43,7 +43,7 @@ no dependencies.
 - **Category filter + search** (home page)
 - **Wishlist hearts** — persist across pages via `localStorage`
 - **Add-to-bag cart drawer** — quantity steppers, running total, persists across pages
-- **WhatsApp checkout** — "Confirm Order" opens a pre-filled order message to `+91 93997 34130`
+- **WhatsApp checkout** — "Confirm Order" opens a pre-filled order message to the shop's number
 - **Newsletter / consultation** email field in the footer (front-end acknowledgement only)
 - **Responsive** — zig-zag chains of 5 → 4 → 2 plants, hamburger menu on mobile
 - Respects `prefers-reduced-motion`

@@ -4,8 +4,8 @@ import { createBackend } from './backend.js';
 
 const root = document.getElementById('admin');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
-const day = (d) => d ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const inr = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN');
+const day = (d) => d instanceof Date ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const newest = (key) => (a, b) => (b[key] || 0) - (a[key] || 0);
 
 const card = (html) => '<section class="admin__card">' + html + '</section>';
@@ -29,8 +29,8 @@ async function show(user) {
   const [users, orders, inquiries] = await Promise.all([backend.users(), backend.orders(), backend.inquiries()]);
   const since = Date.now() - 7 * 864e5;
   const loved = {};
-  users.forEach((u) => Object.values(u.loved || {}).forEach((p) => { loved[p.name] = (loved[p.name] || 0) + 1; }));
-  const inBag = (u) => Object.values(u.bag || {}).reduce((n, i) => n + i.qty, 0);
+  users.forEach((u) => Object.values(u.loved || {}).forEach((p) => { if (p && p.name) loved[p.name] = (loved[p.name] || 0) + 1; }));
+  const inBag = (u) => Object.values(u.bag || {}).reduce((n, i) => n + (Number(i && i.qty) || 0), 0);
   const stat = (label, n) => card('<b>' + n + '</b>' + label);
 
   root.innerHTML = top(out) +

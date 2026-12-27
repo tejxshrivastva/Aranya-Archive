@@ -155,13 +155,20 @@
     try { var v = JSON.parse(localStorage.getItem(key)); return v && typeof v === 'object' ? v : fallback; }
     catch (e) { return fallback; }
   }
+  function cleanBag(b) {                       // saved bags come from the browser or the database: trust only small whole numbers
+    Object.keys(b).forEach(function (k) {
+      var q = b[k] && Math.floor(Number(b[k].qty));
+      if (!(q > 0)) delete b[k]; else { b[k].qty = Math.min(q, 99); b[k].price = Number(b[k].price) || 0; }
+    });
+    return b;
+  }
   function saveJSON(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
     if (key === LS_BAG || key === LS_WISH) emit('aranya:change');   // account.js saves it to the profile
   }
   function emit(name, detail) { window.dispatchEvent(new CustomEvent(name, { detail: detail })); }
 
-  var bag = loadJSON(LS_BAG, {});      // { id: {id,name,price,qty} }
+  var bag = cleanBag(loadJSON(LS_BAG, {}));      // { id: {id,name,price,qty} }
   var wishlist = loadJSON(LS_WISH, {}); // { id: true }
   var bagOpen = false;
   var activeCategory = 'all';
@@ -1379,7 +1386,7 @@
   window.AranyaStore = {
     get: function () { return { bag: bag, wishlist: wishlist }; },
     set: function (newBag, newWish) {          // from the profile: no change event, or it would save straight back
-      bag = newBag; wishlist = newWish;
+      bag = cleanBag(newBag); wishlist = newWish;
       try { localStorage.setItem(LS_BAG, JSON.stringify(bag)); localStorage.setItem(LS_WISH, JSON.stringify(wishlist)); } catch (e) {}
       if (!Object.keys(bag).length) bagOpen = false;
       var hearts = document.querySelectorAll('[data-wish]');

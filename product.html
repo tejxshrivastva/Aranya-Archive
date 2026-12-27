@@ -2,13 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com 'sha256-UzxYAKquKK/Motp5VjCX+VKbNj6wmY6ssG7irf037A0=' 'sha256-15pNSTEJZaSuXnFmn212HBO9oOddU/4siY/UCpqFWuY=' 'sha256-IYhz9X4mMJ2O04e/8ka16Mt+hjxr4Y0wvrVxh9SljyA=' 'sha256-E8/zGh78M2JY4+A1BzjMC/mDyOIJptdY1Q7Uk8zGLGQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self'; connect-src 'self' data: blob: https://*.googleapis.com; frame-src https://aranya-archive.firebaseapp.com https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+/* no other site may show this one inside its own page */
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.location.href; } catch (e) {} }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aranya Archive</title>
 <meta name="description" content="Aranya Archive — living art for the modern sanctuary. Living botanicals and care essentials.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" data-late>
+<script>Array.prototype.forEach.call(document.querySelectorAll('link[data-late]'), function (l) { if (l.sheet) l.media = 'all'; else l.addEventListener('load', function () { l.media = 'all'; }); });</script>
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon-180.png">
@@ -99,7 +106,7 @@
 <div class="bag-wrap hidden" id="bag"></div>
 
 <script src="assets/js/stories.js?v=1"></script>
-<script src="assets/js/app.js?v=62"></script>
+<script src="assets/js/app.js?v=63"></script>
 <script src="assets/js/bloom.js?v=6" defer></script>
 <script type="module" src="assets/js/butterfly.js?v=6"></script>
 </body>

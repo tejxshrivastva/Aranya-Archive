@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com 'sha256-UzxYAKquKK/Motp5VjCX+VKbNj6wmY6ssG7irf037A0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self'; connect-src 'self' data: blob: https://*.googleapis.com; frame-src https://aranya-archive.firebaseapp.com https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+/* no other site may show this one inside its own page */
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.location.href; } catch (e) {} }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin — Aranya Archive</title>
@@ -14,6 +20,6 @@
 </head>
 <body>
 <main class="admin" id="admin"></main>
-<script type="module" src="assets/js/admin.js?v=1"></script>
+<script type="module" src="assets/js/admin.js?v=2"></script>
 </body>
 </html>

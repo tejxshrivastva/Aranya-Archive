@@ -195,7 +195,7 @@
     var out = DATA.map(function (r) {
       return {
         id: r[0], name: r[1], price: r[2],
-        img: 'media/products/' + prefix + r[0] + '.webp' + (page === 'pedestals' ? '?v=4' : page !== 'vessels' ? '?v=2' : ''),   // bump when pictures are replaced
+        img: 'media/products/' + prefix + r[0] + '.webp' + (page === 'pedestals' ? '?v=4' : '?v=2'),   // bump when pictures are replaced
         catLabel: CAT_NOUN[page], desc: r[3], hasCare: false
       };
     });
@@ -249,9 +249,9 @@
     'sd13':[500,30,970,500,638,181,819], 'sd14':[500,30,970,500,638,181,819], 'sd15':[500,30,970,500,638,181,819], 'sd16':[500,30,970,500,638,181,819],
     'sd2':[500,30,970,500,639,180,819], 'sd3':[500,30,970,500,638,181,819], 'sd4':[500,30,970,500,639,180,819], 'sd5':[500,30,970,500,638,181,819],
     'sd6':[500,30,970,500,638,181,819], 'sd7':[500,30,970,500,638,181,819], 'sd8':[500,30,970,500,638,181,819], 'sd9':[500,30,970,500,638,181,819],
-    'vs1':[503,240,814,503,374,46,960], 'vs10':[499,230,874,501,482,82,918], 'vs11':[498,216,898,501,434,114,884], 'vs12':[500,100,924,498,664,152,850],
-    'vs2':[499,216,872,499,442,134,862], 'vs3':[499,98,916,500,508,134,866], 'vs4':[499,152,874,499,458,152,848], 'vs5':[499,202,898,501,514,104,896],
-    'vs6':[500,132,900,499,722,116,886], 'vs7':[500,234,870,500,452,68,932], 'vs8':[499,174,916,502,448,106,894], 'vs9':[499,148,932,501,702,150,854]
+    'vs1':[500,30,970,500,912,44,956], 'vs10':[500,30,970,500,848,76,924], 'vs11':[500,30,970,500,730,135,865], 'vs12':[500,30,970,500,804,98,901],
+    'vs2':[500,30,970,500,795,102,898], 'vs3':[500,30,970,500,616,191,808], 'vs4':[500,30,970,500,858,71,929], 'vs5':[500,30,970,500,768,116,884],
+    'vs6':[500,30,970,500,849,75,924], 'vs7':[500,30,970,500,802,99,901], 'vs8':[500,30,970,500,666,166,832], 'vs9':[500,30,970,500,724,138,861]
   };
 
   /* Small deterministic "noise" so the field looks the same on every visit */
@@ -497,9 +497,9 @@
     var isAdded = !!added[it.id];
     /* scale each cut-out by what is visible in it, so every plant fills its ticket and stands on the same line */
     var g = GEOM[it.id] || [500, 60, 960, 500, 360, 150, 850];
-    var s = Math.min((it.hasCare ? 0.92 : 0.8) / ((g[6] - g[5]) / 1000), (it.hasCare ? 0.94 : 0.8) / ((g[2] - g[1]) / 1000));
-    var foot = 0.97;                                             // where the base of the cut-out stands
-    if (/^(sd|cr|pd)/.test(it.id)) { s = Math.min(0.86 / ((g[6] - g[5]) / 1000), 0.9 / ((g[2] - g[1]) / 1000)); foot = 0.95; }   // packets, care bottles, pedestals: centred, a little larger
+    // plants fill their ticket; everything else is a little smaller and centred
+    var s = Math.min((it.hasCare ? 0.92 : 0.86) / ((g[6] - g[5]) / 1000), (it.hasCare ? 0.94 : 0.9) / ((g[2] - g[1]) / 1000));
+    var foot = it.hasCare ? 0.97 : 0.95;                         // where the base of the cut-out stands
     if (it.id === 'pd7') foot = 0.5 + (g[2] - g[1]) / 2000 * s;   // a wall shelf has no floor: centre it
     var fit = 'width:' + (s * 100).toFixed(1) + '%;left:' + ((0.5 - (g[5] + g[6]) / 2000 * s) * 100).toFixed(1) +
               '%;top:' + ((foot - g[2] / 1000 * s) * 100).toFixed(1) + '%';

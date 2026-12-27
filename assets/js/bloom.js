@@ -41,12 +41,12 @@
   /* where it stands: the petals end just above the big name, lying across the white boxes and the black.
      In each photograph the petals run from 4% to 42% of its height and the stem ends at 99%. */
   function fit() {
-    var name = foot.querySelector('.footer__title svg');
+    var name = [].filter.call(foot.querySelectorAll('.footer__title svg'), function (svg) { return svg.getBoundingClientRect().width; })[0];   // one line, or two on phones
     var list = foot.querySelector('.footer__menu--kinds a:last-child');
     var form = foot.querySelector('.footer__form');
     if (!name || !list || !form) return;
     var f = foot.getBoundingClientRect(), n = name.getBoundingClientRect();
-    var headBottom = n.top - f.top + n.height * 17.8 / 150 - 8;            // 17.8 of 150: where the letters start
+    var headBottom = n.top - f.top + n.height * 17.8 / name.viewBox.baseVal.height - 8;   // where the letters start, 17.8 units down
     var h = 430;
     if (window.innerWidth <= 820) {                                        // the flower fits between the email box and the name
       h = Math.max(300, Math.min(560, (headBottom - (form.getBoundingClientRect().bottom - f.top) - 4) / 0.38));
@@ -106,6 +106,9 @@
     visible = entries[entries.length - 1].isIntersecting;
     if (visible) { fit(); draw(); run(); }
   }).observe(foot);
+  new IntersectionObserver(function (entries) {
+    document.body.classList.toggle('at-name', entries[entries.length - 1].isIntersecting);
+  }, { threshold: 0.35 }).observe(foot.querySelector('.footer__sign'));
   window.addEventListener('resize', fit);
   window.addEventListener('load', fit);
   document.addEventListener('visibilitychange', run);

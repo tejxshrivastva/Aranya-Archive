@@ -1051,3 +1051,14 @@ body:has(.hero):has(.site-header.is-hidden) .bag-wrap:has(.bag__collapsed) { dis
 }
 
 @media (max-width: 359px) { .bag__collapsed { gap: 8px; padding: 10px 12px; } .bag__collapsed .label, .bag__collapsed .total, .bag__collapsed .view { font-size: 12px; white-space: nowrap; } }
+
+/* the name at the foot: two lines on phones and upright tablets */
+.footer .footer__title-stack { display: none; }
+@media (max-width: 559px), (max-width: 820px) and (orientation: portrait) {
+  .footer .footer__title-line { display: none; }
+  .footer .footer__title .footer__title-stack { display: block; width: 100%; margin: 0; clip-path: inset(0 -2% -6% -2%); }
+  .footer .footer__title text { letter-spacing: -.045em; }
+  body.at-name .bag-wrap:has(.bag__collapsed) { display: none; }   /* the bag bar never sits on the name */
+  .footer.will-enter .footer__title-stack g { transform: translateY(-262px); }
+  .footer.will-enter.is-in .footer__title-stack g { transform: translateY(0); }
+}

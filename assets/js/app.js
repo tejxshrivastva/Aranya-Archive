@@ -560,7 +560,7 @@
         enterIO.unobserve(el);
         el.style.setProperty('--d', wait + 'ms');
         el.classList.add('is-in');
-        setTimeout(function () { el.classList.remove('enter', 'is-in'); el.style.removeProperty('--d'); }, wait + 800);   // then it is an ordinary element again
+        setTimeout(function () { el.classList.remove('enter', 'is-in'); el.style.removeProperty('--d'); }, wait + 1500);  // then it is an ordinary element again
       });
     }, { rootMargin: '0px 0px -6% 0px' });
     Array.prototype.forEach.call(els, function (el) { el.classList.add('enter'); enterIO.observe(el); });
@@ -1287,6 +1287,7 @@
       if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { e.preventDefault(); history.back(); }
     });
     fadePictures(host);
+    enter(host.querySelectorAll('.pdp__more h2, .pdp__more .card'));
 
     /* beside the picture, the legend is set as large as fills the card without stretching it */
     var info = host.querySelector('.pdp__info'), words = host.querySelector('.pdp__tale'), buy = host.querySelector('.pdp__buy');
@@ -1371,6 +1372,7 @@
     if (bagWrap) bagWrap.addEventListener('click', function (e) { if (e.target === bagWrap && bagOpen) toggleBag(); });
     initConsultForm();
     initFooter();
+    initFlight();
   }
 
   /* What the accounts script (account.js) is allowed to see and change */
@@ -1388,10 +1390,23 @@
     add: addToCart,
     unlove: function (id) { if (wishlist[id]) { toggleWishlist(id); syncItem(id); } }
   };
+  /* tapping a card: its picture is the one that travels to the product page */
+  function initFlight() {
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest && e.target.closest('.card__media, .card__name a');
+      if (!link) return;
+      var img = link.closest('.card').querySelector('.card__plant img');
+      Array.prototype.forEach.call(document.querySelectorAll('.pdp__media img'), function (other) { other.style.viewTransitionName = 'none'; });
+      if (img) img.style.viewTransitionName = 'product-picture';
+    });
+    window.addEventListener('pageshow', function () {          // coming back: no two pictures may share the name
+      Array.prototype.forEach.call(document.querySelectorAll('.card__plant img, .pdp__media img'), function (img) { img.style.viewTransitionName = ''; });
+    });
+  }
   function loadAccounts() {                    // sign-in waits until the page itself has arrived
     function add() {
       var s = document.createElement('script');
-      s.type = 'module'; s.src = 'assets/js/account.js?v=2';
+      s.type = 'module'; s.src = 'assets/js/account.js?v=3';
       document.body.appendChild(s);
     }
     function soon() { window.requestIdleCallback ? requestIdleCallback(add, { timeout: 2000 }) : setTimeout(add, 600); }

@@ -131,6 +131,7 @@ function render() {
   if (!btn) return;
   btn.textContent = user ? (user.displayName || 'Account').split(' ')[0] : 'Sign in';
   if (menuBtn) menuBtn.textContent = user ? 'Your profile' : 'Sign in with Google';
+  panel.classList.toggle('just-opened', open && !!user && panel.classList.contains('hidden'));
   panel.classList.toggle('hidden', !open || !user);
   if (!open || !user) return;
 

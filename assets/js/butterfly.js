@@ -5,7 +5,7 @@
 import { WebGLRenderer, Scene, PerspectiveCamera, Group, GLTFLoader } from '../vendor/three-plant.min.js';
 
 const canvas = document.getElementById('butterfly');
-const SPAN = 46;                  // wingspan on screen in px: the width of the heart button
+const SPAN = 36;                  // wingspan in px: it stays inside the 46 x 44 heart button, on every screen
 const MODEL_SPAN = 1.9, HINGE = 0.055;
 const UP = 1.36, DOWN = -0.52;    // wing angles (radians) at the top and bottom of a stroke
 const GLIDE = 0.36, DOWNSTROKE = 0.45;
@@ -23,7 +23,7 @@ align.rotation.order = 'ZYX';
 align.rotation.set(Math.PI / 2, 0, Math.PI);
 root.add(plane); plane.add(yaw); yaw.add(align); align.add(body); scene.add(root);
 
-let W = 1, H = 1, unit = 1, zoom = 1;      // unit: world units per screen px
+let W = 1, H = 1, unit = 1;                // unit: world units per screen px
 function resize() {
   W = window.innerWidth; H = window.innerHeight;
   renderer.setSize(W, H, false);
@@ -44,7 +44,7 @@ function stroke(p) {
 }
 
 const wings = [];
-new GLTFLoader().load('assets/butterfly/butterfly.glb?v=2', (gltf) => {
+new GLTFLoader().load('assets/butterfly/butterfly.glb?v=3', (gltf) => {
   const meshes = [];
   gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
   meshes.forEach((m) => {
@@ -91,8 +91,7 @@ function newGoal() {
 function frame(now) {
   const dt = last === null ? 0 : Math.min(0.05, (now - last) / 1000);
   last = now; t += dt;
-  const span = SPAN * zoom;
-  const k = Math.sqrt(zoom);                                  // a bigger view moves a bit faster
+  const span = SPAN;
 
   /* bouts of beating, then a short glide */
   bout -= dt;
@@ -108,12 +107,12 @@ function frame(now) {
   if (resting) { gx = 0; gy = -Math.min(120, H * 0.14); }
   else if (goalT <= 0 || Math.hypot(gx - at.x, gy - at.y) < 50) newGoal();
   const dx = gx - at.x, dy = gy - at.y, dist = Math.hypot(dx, dy) || 1;
-  const speed = (resting ? Math.min(90, dist * 1.4) : 105 + 35 * Math.sin(t * 0.53)) * k;
+  const speed = (resting ? Math.min(90, dist * 1.4) : 105 + 35 * Math.sin(t * 0.53));
   const wx = dx / dist * speed, wy = dy / dist * speed;
   vel.x += (wx - vel.x) * near(resting ? 2 : 0.9, dt);
   vel.y += (wy - vel.y) * near(resting ? 2 : 0.9, dt);
   at.x += vel.x * dt;
-  at.y += vel.y * dt - glide * 14 * k * dt;                    // it sinks a little while gliding
+  at.y += vel.y * dt - glide * 14 * dt;                    // it sinks a little while gliding
   settled += ((resting && dist < 6 ? 1 : 0) - settled) * near(resting ? 2.2 : 5, dt);
 
   const rate = 2.55 + 0.35 * Math.sin(t * 0.9) + 0.15 * Math.sin(t * 2.3);
@@ -146,7 +145,7 @@ function frame(now) {
   /* the body: up as the wings push down, nose dipping and lifting, never quite level */
   const bounce = (0.42 - stroke(beat + 0.06)) * 0.2 * span * (1 - glide) * air;
   const drift = (Math.sin(t * 2.1) * 0.22 + Math.sin(t * 3.7 + 1) * 0.1) * span * air;
-  const depth = 1 + (0.14 * Math.sin(t * 0.41) + 0.05 * Math.sin(t * 1.3)) * air;
+  const depth = 1 + (0.05 * Math.sin(t * 0.41) + 0.02 * Math.sin(t * 1.3)) * air;
   root.position.set((at.x + Math.sin(t * 1.7) * 0.12 * span * air) * unit, (at.y + bounce + drift) * unit, 0);
   root.scale.setScalar(span * unit / MODEL_SPAN * depth);
 
@@ -163,5 +162,4 @@ function frame(now) {
 
 const on = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => fn(b)); };
 on('rest', (b) => { resting = !resting; if (!resting) newGoal(); b.textContent = resting ? 'Let it fly' : 'Let it rest'; });
-on('zoom', (b) => { zoom = zoom === 1 ? 5 : 1; b.textContent = zoom === 1 ? 'Close-up' : 'Real size'; });
 on('shade', (b) => { const d = document.body.classList.toggle('dark'); b.textContent = d ? 'White background' : 'Black background'; });
